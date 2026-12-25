@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Activity, ArrowLeft, ArrowRight, AudioLines, Award, BookOpen, Check, CheckCircle2,
-  ChevronRight, CircleHelp, Clock3, Headphones, LockKeyhole, MessageSquareText, Mic, MicOff,
-  BookText, SpellCheck,
-  Play, ShieldCheck, Volume2, X,
+  ChevronRight, CircleHelp, Clock3, Headphones, LockKeyhole, Mic, MicOff, Play,
+  ShieldCheck, Volume2, X,
 } from 'lucide-react'
 import mockTest1 from './data/mockTest1'
 import mockTest2 from './data/mockTest2'
@@ -17,16 +16,13 @@ import './App.css'
 
 const TESTS = [mockTest1, mockTest2, mockTest3, mockTest4, mockTest5, mockTest6, mockTest7, mockTest8]
 const MODULES = [
-  { id: 1, title: 'Read Aloud', detail: '6 questions · 15 sec each', icon: BookOpen },
-  { id: 2, title: 'Listen & Repeat', detail: '8 questions · 15 sec each', icon: Headphones },
-  { id: 3, title: 'Sentence Builds', detail: '5 questions · 15 sec each', icon: Activity },
-  { id: 4, title: 'Story Retelling', detail: '2 stories · 30 sec each', icon: AudioLines },
-  { id: 5, title: 'Open Speaking', detail: '2 topics · 20 sec prep + 45 sec', icon: Mic },
-  { id: 6, title: 'Grammar & Sentence Correction', detail: '6 questions · 20 sec each', icon: SpellCheck },
-  { id: 7, title: 'Situational Awareness', detail: '4 questions · 25 sec each', icon: MessageSquareText },
-  { id: 8, title: 'Reading Comprehension', detail: '1 passage · 4 questions · 90 sec', icon: BookText },
+  { id: 1, key: 'situational', title: 'Situational Awareness', detail: '6 questions · 25 sec each', icon: Activity },
+  { id: 2, key: 'readAloud', title: 'Reading Comprehension', detail: '4 sentences · 18 sec each', icon: BookOpen },
+  { id: 3, key: 'listenRepeat', title: 'Listening Comprehension', detail: '4 audio items · 15 sec each', icon: Headphones },
+  { id: 4, key: 'topics', title: 'Spoken English / Extempore', detail: '2 topics · 30 sec prep + 45 sec', icon: Mic },
+  { id: 5, key: 'grammar', title: 'Verbal Ability & Grammar', detail: '10 questions · 20 sec each', icon: AudioLines },
 ]
-const STORAGE_KEY = 'capgemini-exceller-progress-v2'
+const STORAGE_KEY = 'capgemini-exceller-progress-v3'
 
 function readProgress() {
   try {
@@ -58,48 +54,22 @@ function wordMatchScore(expected, actual) {
   return Math.round((previous[actualWords.length] / expectedWords.length) * 100)
 }
 
-function storyScore(expected, actual) {
-  const facts = [...new Set(normalizeWords(expected).filter((word) => word.length > 4 || /\d/.test(word)))]
-  if (!facts.length) return wordMatchScore(expected, actual)
-  const said = new Set(normalizeWords(actual))
-  return Math.round((facts.filter((word) => said.has(word)).length / facts.length) * 100)
-}
-
 function getQuestionCount(data, moduleId) {
-  if (moduleId === 1) return data.readAloud.length
-  if (moduleId === 2) return data.listenRepeat.length
-  if (moduleId === 3) return data.builds.length
-  if (moduleId === 4) return data.stories.length
-  if (moduleId === 5) return data.topics.length
-  if (moduleId === 6) return data.grammar.length
-  if (moduleId === 7) return data.situational.length
-  if (moduleId === 8) return data.readingComprehension.questions.length
-  return 0
+  return data[MODULES[moduleId - 1].key].length
 }
 
 function getDuration(moduleId, phase = 'ready') {
-  if (moduleId === 4) return 30
-  if (moduleId === 5) return phase === 'prep' ? 20 : 45
-  if (moduleId === 6) return 20
-  if (moduleId === 7) return 25
-  if (moduleId === 8) return 90
-  return 15
+  if (moduleId === 1) return 25
+  if (moduleId === 2) return 18
+  if (moduleId === 3) return 15
+  if (moduleId === 4) return phase === 'prep' ? 30 : 45
+  return 20
 }
 
 function formatTime(seconds) {
   const mins = Math.floor(seconds / 60)
   const secs = seconds % 60
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
-}
-
-function getExpected(data, moduleId, index) {
-  if (moduleId === 1) return data.readAloud[index]
-  if (moduleId === 2) return data.listenRepeat[index]
-  if (moduleId === 3) return data.builds[index].answer
-  if (moduleId === 4) return data.stories[index]
-  if (moduleId === 5) return data.topics[index]
-  const questions = moduleId === 6 ? data.grammar : moduleId === 7 ? data.situational : data.readingComprehension.questions
-  return questions[index].options[questions[index].correctIndex]
 }
 
 function getCurrentUserAgent() {
@@ -119,6 +89,7 @@ function App() {
   const recognitionRef = useRef(null)
   const lastSpeechAtRef = useRef(0)
   const lockRef = useRef(false)
+  const timerExpiredRef = useRef(null)
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(progress))
@@ -131,24 +102,17 @@ function App() {
 
   const currentQuestion = useMemo(() => {
     if (!session) return null
-    if (session.module === 1) return session.data.readAloud[session.index]
-    if (session.module === 2) return session.data.listenRepeat[session.index]
-    if (session.module === 3) return session.data.builds[session.index]
-    if (session.module === 4) return session.data.stories[session.index]
-    if (session.module === 5) return session.data.topics[session.index]
-    if (session.module === 6) return session.data.grammar[session.index]
-    if (session.module === 7) return session.data.situational[session.index]
-    return session.data.readingComprehension.questions[session.index]
+    return session.data[MODULES[session.module - 1].key][session.index]
   }, [session])
 
-  const activeTranscriptWords = useMemo(
+  const transcriptWords = useMemo(
     () => normalizeWords(session?.transcript || '').length,
     [session?.transcript],
   )
 
   const speakText = useCallback((text) => {
     if (!('speechSynthesis' in window)) {
-      setNotice('Text-to-speech is not available in this browser. You can continue with the text fallback.')
+      setNotice('Text-to-speech is not available in this browser. Use the text-input fallback to continue.')
       return
     }
     window.speechSynthesis.cancel()
@@ -159,13 +123,8 @@ function App() {
   }, [])
 
   useEffect(() => {
-    if (!session || session.answered || session.module === 1 || session.module === 5 || session.module >= 6) return
-    const audio = session.module === 2
-      ? session.data.listenRepeat[session.index]
-      : session.module === 3
-        ? session.data.builds[session.index].parts.join(' ... ')
-        : session.data.stories[session.index]
-    const timer = window.setTimeout(() => speakText(audio), 350)
+    if (!session || session.answered || session.module !== 3) return undefined
+    const timer = window.setTimeout(() => speakText(session.data.listenRepeat[session.index]), 350)
     return () => {
       window.clearTimeout(timer)
       window.speechSynthesis?.cancel()
@@ -202,9 +161,7 @@ function App() {
           ? 'Microphone access was blocked. Enable text-input fallback to continue.'
           : `Speech recognition stopped (${event.error}). You can use text-input fallback.`)
       }
-      recognition.onend = () => {
-        setSession((current) => current && ({ ...current, listening: false }))
-      }
+      recognition.onend = () => setSession((current) => current && ({ ...current, listening: false }))
       recognitionRef.current?.stop()
       recognitionRef.current = recognition
       lastSpeechAtRef.current = 0
@@ -222,59 +179,46 @@ function App() {
     setSession((current) => current && ({ ...current, listening: false }))
   }, [])
 
-  const makeRecord = useCallback((response, scoreOverride) => {
-    const expected = getExpected(session.data, session.module, session.index)
-    const mcq = session.module >= 6
-    const mcqQuestions = session.module === 6
-      ? session.data.grammar
-      : session.module === 7
-        ? session.data.situational
-        : session.data.readingComprehension.questions
-    const mcqQuestion = mcq ? mcqQuestions[session.index] : null
-    const actualResponse = mcq
-      ? (session.selectedOption === null ? '(No option selected)' : mcqQuestion.options[session.selectedOption])
-      : response
-    const score = scoreOverride ?? (mcq
-      ? (session.selectedOption === mcqQuestion.correctIndex ? 100 : 0)
-      : (
-      session.module === 4
-        ? storyScore(expected, response)
-        : session.module === 5
-          ? Math.min(100, Math.round((Math.min(normalizeWords(response).length, 75) / 75) * 75 + (normalizeWords(response).length > 0 ? 25 : 0)))
-          : wordMatchScore(expected, response)
-      ))
-    const wordCount = normalizeWords(actualResponse).length
+  const makeRecord = useCallback((transcript = session.transcript) => {
+    const item = currentQuestion
+    const isMcq = session.module === 1 || session.module === 5
+    const expected = isMcq ? item.options[item.correctIndex] : item
+    const response = isMcq
+      ? (session.selectedOption === null ? '(No option selected)' : item.options[session.selectedOption])
+      : transcript.trim() || '(No response recorded)'
+    const score = isMcq
+      ? (session.selectedOption === item.correctIndex ? 100 : 0)
+      : session.module === 4
+        ? Math.min(100, Math.round((normalizeWords(transcript).length / 90) * 100))
+        : wordMatchScore(expected, transcript)
+    const elapsedSpeaking = Math.max(1, 45 - session.seconds)
+    const wordCount = isMcq ? 0 : normalizeWords(transcript).length
     return {
       module: session.module,
       question: session.index + 1,
-      questionPrompt: mcqQuestion?.question,
+      questionPrompt: isMcq ? item.question : null,
       expected,
-      response: actualResponse || '(No response recorded)',
-      explanation: mcqQuestion?.explanation,
+      response,
+      explanation: isMcq ? item.explanation : null,
       score,
       wordCount,
-      wpm: session.module === 5
-        ? Math.round(wordCount / (Math.max(1, 45 - session.seconds) / 60))
-        : null,
-      fillers: session.module === 5 ? (response.match(/\b(um|uh|like|basically)\b/gi) || []).length : 0,
-      pauses: session.module === 5
-        ? (session.pauseCount || 0) + (session.fallback ? (response.match(/[,;.!?]/g) || []).length : 0)
-        : 0,
+      wpm: session.module === 4 ? Math.round((wordCount / elapsedSpeaking) * 60) : null,
+      fillers: session.module === 4 ? (session.transcript.match(/\b(um|uh|like|basically)\b/gi) || []).length : 0,
     }
-  }, [session])
+  }, [currentQuestion, session])
 
-  const submitAnswer = useCallback((textOverride) => {
+  const submitAnswer = useCallback((transcriptOverride) => {
     if (!session || session.answered || lockRef.current) return
     lockRef.current = true
     stopListening()
-    const response = (textOverride ?? session.transcript ?? '').trim()
-    const record = makeRecord(response)
+    const transcript = transcriptOverride ?? session.transcript
+    const record = makeRecord(transcript)
     setSession((current) => current && ({
       ...current,
-      records: [...current.records.filter((item) => item.module !== record.module || item.question !== record.question), record],
+      records: [...current.records.filter((item) => item.module !== record.module || item.question !== record.question), { ...record, response: current.module === 3 || current.module === 4 ? transcript.trim() || '(No response recorded)' : record.response }],
       answered: true,
       currentScore: record.score,
-      transcript: response,
+      transcript,
     }))
     lockRef.current = false
   }, [makeRecord, session, stopListening])
@@ -283,9 +227,8 @@ function App() {
     const average = records.length
       ? Math.round(records.reduce((total, record) => total + record.score, 0) / records.length)
       : 0
-    const questionTotals = [1, 2, 3, 4, 5, 6, 7, 8].map((id) =>
+    const complete = [1, 2, 3, 4, 5].every((id) =>
       records.filter((record) => record.module === id).length === getQuestionCount(data, id))
-    const complete = questionTotals.every(Boolean)
     const detail = {
       testId: data.id,
       title: data.title,
@@ -316,80 +259,62 @@ function App() {
     if (!session?.answered) return
     const lastQuestion = session.index + 1 >= getQuestionCount(session.data, session.module)
     if (!lastQuestion) {
-      const nextIndex = session.index + 1
-      const nextPhase = session.module === 5 ? 'prep' : 'ready'
+      const phase = session.module === 4 ? 'prep' : 'ready'
       setSession((current) => ({
         ...current,
-        index: nextIndex,
-        seconds: current.module === 8 ? current.seconds : getDuration(current.module, nextPhase),
-        phase: nextPhase,
+        index: current.index + 1,
+        phase,
+        seconds: getDuration(current.module, phase),
         answered: false,
         transcript: '',
         selectedOption: null,
         pauseCount: 0,
         replayCount: 0,
-        audioPlayed: false,
       }))
       return
     }
-    if (session.module === 8) {
+    if (session.module === 5 || session.mode === 'practice') {
       finishAssessment(session.records, session.data, session.mode)
       return
     }
-    if (session.mode === 'exam') {
-      const nextModule = session.module + 1
-      const nextPhase = nextModule === 5 ? 'prep' : 'ready'
-      setSession((current) => ({
-        ...current,
-        module: nextModule,
-        index: 0,
-        seconds: getDuration(nextModule, nextPhase),
-        phase: nextPhase,
-        answered: false,
-        transcript: '',
-        selectedOption: null,
-        pauseCount: 0,
-        replayCount: 0,
-        audioPlayed: false,
-      }))
-      return
-    }
+    const nextModule = session.module + 1
+    const phase = nextModule === 4 ? 'prep' : 'ready'
     setSession((current) => ({
       ...current,
-      module: 1,
+      module: nextModule,
       index: 0,
-      seconds: getDuration(1),
-      phase: 'ready',
+      phase,
+      seconds: getDuration(nextModule, phase),
       answered: false,
       transcript: '',
       selectedOption: null,
       pauseCount: 0,
       replayCount: 0,
-      audioPlayed: false,
     }))
   }, [finishAssessment, session])
 
   const onTimerExpired = useCallback(() => {
     if (!session || session.answered) return
-    if (session.module === 5 && session.phase === 'prep') {
+    if (session.module === 4 && session.phase === 'prep') {
       setSession((current) => current && ({ ...current, phase: 'speaking', seconds: 45, transcript: '' }))
       window.setTimeout(beginListening, 250)
       return
     }
-    submitAnswer(session.transcript)
+    submitAnswer()
   }, [beginListening, session, submitAnswer])
+  timerExpiredRef.current = onTimerExpired
 
   useEffect(() => {
     if (!session || session.answered) return undefined
     if (session.seconds <= 0) {
-      onTimerExpired()
+      timerExpiredRef.current?.()
       return undefined
     }
     const timer = window.setTimeout(() => {
       setSession((current) => current && ({ ...current, seconds: Math.max(0, current.seconds - 1) }))
     }, 1000)
     return () => window.clearTimeout(timer)
-  }, [session?.seconds, session?.answered, onTimerExpired])
+  }, [session?.seconds, session?.answered])
 
   const openTest = (test) => {
     setPendingTest(test)
@@ -406,14 +331,12 @@ function App() {
 
   const startAssessment = () => {
     if (!pendingTest) return
-    const mode = pendingTest.mode
-    const phase = 'ready'
     setSession({
       data: pendingTest,
-      mode,
+      mode: pendingTest.mode,
       module: 1,
       index: 0,
-      phase,
+      phase: 'ready',
       seconds: getDuration(1),
       records: [],
       transcript: '',
@@ -423,7 +346,6 @@ function App() {
       listening: false,
       answered: false,
       replayCount: 0,
-      audioPlayed: false,
     })
     setHardwareOpen(false)
     setPendingTest(null)
@@ -458,7 +380,7 @@ function App() {
     if (!session || session.mode === 'exam') return
     stopListening()
     window.speechSynthesis?.cancel()
-    const phase = id === 5 ? 'prep' : 'ready'
+    const phase = id === 4 ? 'prep' : 'ready'
     setSession((current) => ({
       ...current,
       module: id,
@@ -470,19 +392,13 @@ function App() {
       pauseCount: 0,
       answered: false,
       replayCount: 0,
-      audioPlayed: false,
     }))
   }
 
   const replayAudio = () => {
     if (!session || session.replayCount >= 1) return
-    const audio = session.module === 2
-      ? session.data.listenRepeat[session.index]
-      : session.module === 3
-        ? session.data.builds[session.index].parts.join(' ... ')
-        : session.data.stories[session.index]
     setSession((current) => ({ ...current, replayCount: current.replayCount + 1 }))
-    speakText(audio)
+    speakText(session.data.listenRepeat[session.index])
   }
 
   if (session) {
@@ -491,7 +407,7 @@ function App() {
         session={session}
         currentQuestion={currentQuestion}
         notice={notice}
-        transcriptWords={activeTranscriptWords}
+        transcriptWords={transcriptWords}
         onBack={() => {
           stopListening()
           window.speechSynthesis?.cancel()
@@ -510,9 +426,7 @@ function App() {
     )
   }
 
-  if (scorecard) {
-    return <Scorecard detail={scorecard} onDashboard={() => setScorecard(null)} />
-  }
+  if (scorecard) return <Scorecard detail={scorecard} onDashboard={() => setScorecard(null)} />
 
   return (
     <main className="app-shell">
@@ -523,9 +437,7 @@ function App() {
         </a>
         <div className="topbar-right">
           <span className="local-pill"><span /> Local practice mode</span>
-          <button className="icon-button help-button" aria-label="About this simulator" onClick={() => setNotice('Practice simulator using browser speech APIs. Your progress is saved only in this browser.')}>
-            <CircleHelp size={18} />
-          </button>
+          <button className="icon-button help-button" aria-label="About this simulator" onClick={() => setNotice('Practice simulator using browser speech APIs. Your progress is saved only in this browser.')}><CircleHelp size={18} /></button>
         </div>
       </header>
 
@@ -533,10 +445,10 @@ function App() {
         <div className="hero-copy">
           <div className="eyebrow"><span className="eyebrow-line" /> ENGLISH COMMUNICATION ASSESSMENT</div>
           <h1>Speak with confidence.<br /><span>Perform at your best.</span></h1>
-          <p>Build your fluency for the Capgemini Exceller assessment with eight progressive, full-length practice simulations.</p>
+          <p>Prepare for the Capgemini Exceller English Communication assessment with five focused modules and progressive mock tests.</p>
           <div className="hero-meta">
-            <span><CheckCircle2 size={16} /> 8 complete mock tests</span>
-            <span><Clock3 size={16} /> 45–60 min each</span>
+            <span><CheckCircle2 size={16} /> 8 progressive mock tests</span>
+            <span><Clock3 size={16} /> 26 scored items each</span>
             <span><ShieldCheck size={16} /> Private & saved locally</span>
           </div>
         </div>
@@ -569,12 +481,10 @@ function App() {
                 </div>
                 <h3>{test.title}</h3>
                 <p className="test-level">{test.level}</p>
-                <div className="card-modules"><span><BookOpen size={14} /> 8 modules</span><span><Clock3 size={14} /> Full length</span></div>
+                <div className="card-modules"><span><BookOpen size={14} /> 5 modules</span><span><Clock3 size={14} /> 26 items</span></div>
                 <div className="card-footer">
                   <span className="best-score">{result?.bestScore ? <>Best <strong>{result.bestScore}%</strong></> : 'Not started'}</span>
-                  <button className="card-start" onClick={() => openTest(test)} aria-label={`Start ${test.title}`}>
-                    {result?.completed ? 'Practice again' : 'Start test'} <ArrowRight size={15} />
-                  </button>
+                  <button className="card-start" onClick={() => openTest(test)} aria-label={`Start ${test.title}`}>{result?.completed ? 'Practice again' : 'Start test'} <ArrowRight size={15} /></button>
                 </div>
               </article>
             )
@@ -589,18 +499,14 @@ function App() {
           <div className="modal-icon"><Play size={22} /></div>
           <h2>Choose your practice mode</h2>
           <p className="modal-intro">Select how you would like to take <strong>{modeDialog.title}</strong>.</p>
-          <button className="mode-option" onClick={() => chooseMode('practice')}>
-            <span className="mode-icon"><BookOpen size={20} /></span><span><strong>Practice mode</strong><small>Jump between modules and practice at your own pace.</small></span><ChevronRight size={19} />
-          </button>
-          <button className="mode-option" onClick={() => chooseMode('exam')}>
-            <span className="mode-icon"><LockKeyhole size={20} /></span><span><strong>Exam mode</strong><small>Complete all eight modules in a timed, locked sequence.</small></span><ChevronRight size={19} />
-          </button>
+          <button className="mode-option" onClick={() => chooseMode('practice')}><span className="mode-icon"><BookOpen size={20} /></span><span><strong>Practice mode</strong><small>Jump between modules and practice at your own pace.</small></span><ChevronRight size={19} /></button>
+          <button className="mode-option" onClick={() => chooseMode('exam')}><span className="mode-icon"><LockKeyhole size={20} /></span><span><strong>Exam mode</strong><small>Complete all 26 items in a timed, locked sequence.</small></span><ChevronRight size={19} /></button>
         </Modal>
       )}
 
       {hardwareOpen && (
         <Modal onClose={() => setHardwareOpen(false)} wide>
-          <div className="hardware-heading"><span className="modal-icon"><AudioLines size={22} /></span><div><h2>Mic & speaker check</h2><p>Check your setup before starting. You can also use text input if your microphone is unavailable.</p></div></div>
+          <div className="hardware-heading"><span className="modal-icon"><AudioLines size={22} /></span><div><h2>Mic & speaker check</h2><p>Check your setup before starting. Text input remains available if microphone access is restricted.</p></div></div>
           <div className="hardware-grid">
             <div className="hardware-card"><div className="hardware-card-head"><span className="hardware-icon"><Mic size={19} /></span><span className={`status-dot ${micStatus}`} /></div><h3>Microphone</h3><p>{micStatus === 'passed' ? 'Microphone access confirmed.' : micStatus === 'failed' ? 'Access unavailable. Text fallback is available.' : 'Allow microphone access to speak your answers.'}</p><button className="outline-button" onClick={testMicrophone}>{micStatus === 'passed' ? 'Check again' : 'Test microphone'}</button></div>
             <div className="hardware-card"><div className="hardware-card-head"><span className="hardware-icon"><Volume2 size={19} /></span><span className={`status-dot ${speakerStatus}`} /></div><h3>Speaker</h3><p>{speakerStatus === 'passed' ? 'Sample audio played. Can you hear it?' : 'Play a short sample to check your speakers.'}</p><button className="outline-button" onClick={testSpeaker}>{speakerStatus === 'passed' ? 'Play again' : 'Test speaker'}</button></div>
@@ -633,14 +539,12 @@ function Assessment({
   const count = getQuestionCount(session.data, session.module)
   const lastQuestion = session.index + 1 >= count
   const currentRecord = session.records.find((record) => record.module === session.module && record.question === session.index + 1)
-  const expected = getExpected(session.data, session.module, session.index)
   const displayedSeconds = session.seconds
   const progressPercent = Math.min(100, ((session.index + (session.answered ? 1 : 0)) / count) * 100)
   const moduleProgress = session.records.filter((record) => record.module === session.module).length
-  const audioHeading = session.module === 2 ? 'Listen carefully' : session.module === 3 ? 'Listen to the phrases' : 'Listen to the story'
+  const isMcq = session.module === 1 || session.module === 5
   const speakingElapsed = Math.max(1, 45 - session.seconds)
-  const isMcq = session.module >= 6
-  const readingPassage = session.module === 8 ? session.data.readingComprehension.passage : ''
+  const fillers = (session.transcript.match(/\b(um|uh|like|basically)\b/gi) || []).length
 
   return (
     <main className="assessment-shell">
@@ -676,64 +580,54 @@ function Assessment({
           </div>
 
           <div className="question-progress"><div className="question-progress-top"><span>QUESTION <strong>{String(session.index + 1).padStart(2, '0')}</strong> <i>OF</i> {String(count).padStart(2, '0')}</span><span>{moduleProgress} answered</span></div><div className="question-track"><span style={{ width: `${progressPercent}%` }} /></div></div>
-
           {notice && <div className="notice-banner inline-notice"><CircleHelp size={16} />{notice}</div>}
 
           <div className={`question-panel module-${session.module}`}>
             {!session.answered && (
               <>
-                {session.module === 1 && <><div className="prompt-label">READ THE SENTENCE ALOUD</div><div className="read-sentence">{currentQuestion}</div><p className="instruction-text">Speak clearly at a natural pace. Your transcript and word-match score will appear after you submit.</p></>}
+                {session.module === 1 && <McqQuestion question={currentQuestion} selectedOption={session.selectedOption} onSelectOption={onSelectOption} label="SITUATIONAL SCENARIO" />}
+                {session.module === 2 && <><div className="prompt-label">READ THE SENTENCE ALOUD</div><div className="read-sentence">{currentQuestion}</div><p className="instruction-text">Read clearly at a natural pace. Speak into the microphone or use text input.</p></>}
+                {session.module === 3 && <><div className="audio-stage"><span className="audio-orb"><AudioLines size={28} /></span><div><div className="prompt-label">LISTEN, THEN REPEAT</div><p>Listen to the sentence and repeat it clearly.</p></div></div><div className="audio-controls"><button className="audio-play-button" onClick={onReplay} disabled={session.replayCount >= 1}><Volume2 size={17} />{session.replayCount >= 1 ? 'Replay used' : 'Replay (1 left)'}</button><span className="audio-hidden-note"><LockKeyhole size={14} /> Sentence hidden until you submit</span></div></>}
+                {session.module === 4 && <>
+                  <div className="topic-label"><span>YOUR SPEAKING TOPIC</span><span>{session.phase === 'prep' ? 'PREPARATION' : 'SPEAK NOW'}</span></div>
+                  <h2 className="topic-text">{currentQuestion}</h2>
+                  <p className="instruction-text">{session.phase === 'prep' ? 'Organize your thoughts. Speaking begins automatically after 30 seconds.' : 'Speak naturally. The 45-second timer will stop automatically.'}</p>
+                  {session.phase === 'speaking' && <div className="speaking-metrics"><div><strong>{transcriptWords}</strong><small>WORDS</small></div><div><strong>{Math.round((transcriptWords / speakingElapsed) * 60)}</strong><small>WPM</small></div><div><strong>{fillers}</strong><small>FILLERS</small></div></div>}
+                  {session.phase === 'prep' && <div className="prep-note"><Clock3 size={15} /> Speaking starts in {displayedSeconds} seconds.</div>}
+                </>}
+                {session.module === 5 && <McqQuestion question={currentQuestion} selectedOption={session.selectedOption} onSelectOption={onSelectOption} label={currentQuestion.type || 'VERBAL ABILITY'} />}
 
-                {session.module === 2 && <><div className="audio-stage"><span className="audio-orb"><AudioLines size={28} /></span><div><div className="prompt-label">{audioHeading.toUpperCase()}</div><p>Listen once, then repeat the sentence from memory.</p></div></div><div className="audio-controls"><button className="audio-play-button" onClick={onReplay} disabled={session.replayCount >= 1}><Volume2 size={17} />{session.replayCount >= 1 ? 'Replay used' : `Replay (${1 - session.replayCount} left)`}</button><span className="audio-hidden-note"><LockKeyhole size={14} /> Sentence hidden until you answer</span></div></>}
-
-                {session.module === 3 && <><div className="audio-stage"><span className="audio-orb"><AudioLines size={28} /></span><div><div className="prompt-label">REARRANGE THE PHRASES</div><p>Listen to each shuffled phrase and say the complete sentence in the correct order.</p></div></div><div className="audio-controls"><button className="audio-play-button" onClick={onReplay} disabled={session.replayCount >= 1}><Volume2 size={17} />{session.replayCount >= 1 ? 'Replay used' : `Replay phrases (${1 - session.replayCount} left)`}</button><span className="audio-hidden-note"><LockKeyhole size={14} /> Phrases are audio only</span></div></>}
-
-                {session.module === 4 && <><div className="story-prompt"><span className="story-label"><AudioLines size={16} /> STORY {String(session.index + 1).padStart(2, '0')}</span><h2>Listen, remember the key details, then retell the story.</h2><p>Include the people, timing, figures, and outcome you recall.</p></div><div className="audio-controls story-controls"><button className="audio-play-button" onClick={onReplay} disabled={session.replayCount >= 1}><Volume2 size={17} />{session.replayCount >= 1 ? 'Replay used' : `Replay story (${1 - session.replayCount} left)`}</button><span className="audio-hidden-note"><LockKeyhole size={14} /> Story text stays hidden</span></div></>}
-
-                {session.module === 5 && <><div className="topic-label"><span>YOUR SPEAKING TOPIC</span><span>{session.phase === 'prep' ? 'PREPARATION' : 'SPEAK NOW'}</span></div><h2 className="topic-text">{currentQuestion}</h2><p className="instruction-text">{session.phase === 'prep' ? 'Use this time to organize your thoughts. Speaking begins automatically when preparation ends.' : 'Speak naturally and develop your point with examples. The timer will stop automatically.'}</p><div className="speaking-metrics"><div><strong>{wordCount}</strong><small>WORDS</small></div><div><strong>{session.phase === 'prep' ? 0 : Math.round((wordCount / speakingElapsed) * 60)}</strong><small>WPM</small></div><div><strong>{session.pauseCount || 0}</strong><small>PAUSES</small></div><div><strong>{(session.transcript.match(/\b(um|uh|like|basically)\b/gi) || []).length}</strong><small>FILLERS</small></div></div></>}
-
-                {isMcq && <div className="mcq-section">
-                  {session.module === 8 && <div className="reading-passage"><span className="prompt-label">READING PASSAGE</span><p>{readingPassage}</p></div>}
-                  <div className="mcq-question">{currentQuestion.question}</div>
-                  <div className="mcq-options" role="group" aria-label="Answer options">
-                    {currentQuestion.options.map((option, index) => <button key={option} className={`mcq-option ${session.selectedOption === index ? 'selected' : ''}`} onClick={() => onSelectOption(index)} aria-pressed={session.selectedOption === index}><span className="option-letter">{String.fromCharCode(65 + index)}</span><span>{option}</span>{session.selectedOption === index && <Check size={17} />}</button>)}
-                  </div>
-                </div>}
-
-                {session.module <= 4 && (
+                {(session.module === 2 || session.module === 3 || (session.module === 4 && session.phase === 'speaking')) && (
                   <div className="answer-zone">
                     <div className="answer-label-row"><span className="prompt-label">{session.fallback ? 'TYPE YOUR RESPONSE' : 'YOUR RESPONSE'}</span><button className="toggle-fallback" onClick={() => onFallback(!session.fallback)}>{session.fallback ? <><Mic size={14} /> Use microphone</> : <>Use text input instead</>}</button></div>
-                    {session.fallback ? <textarea className="fallback-input" value={session.transcript} onChange={(event) => onTranscript(event.target.value)} placeholder="Type what you would say..." /> : <div className={`transcript-box ${session.listening ? 'recording' : ''}`}><div className="transcript-indicator">{session.listening ? <><span className="recording-pulse" /> Listening</> : session.transcript ? <><CheckCircle2 size={14} /> Transcript captured</> : <><Mic size={14} /> Microphone ready</>}</div><p>{session.transcript || 'Your live speech transcript will appear here…'}</p><button className={`record-button ${session.listening ? 'recording' : ''}`} onClick={session.listening ? onStopRecording : onStartRecording} aria-label={session.listening ? 'Stop recording' : 'Start recording'}>{session.listening ? <MicOff size={19} /> : <Mic size={19} />}</button></div>}
-                    {session.module === 1 && <div className="accuracy-hint"><Activity size={14} /> {session.transcript ? `Live word-match accuracy: ${wordMatchScore(currentQuestion, session.transcript)}%` : 'Word-match accuracy appears as you speak.'}</div>}
+                    {session.fallback
+                      ? <textarea className="fallback-input" value={session.transcript} onChange={(event) => onTranscript(event.target.value)} placeholder="Type what you would say..." />
+                      : <div className={`transcript-box ${session.listening ? 'recording' : ''}`}><div className="transcript-indicator">{session.listening ? <><span className="recording-pulse" /> Listening</> : session.transcript ? <><CheckCircle2 size={14} /> Transcript captured</> : <><Mic size={14} /> Microphone ready</>}</div><p>{session.transcript || 'Your live speech transcript will appear here…'}</p><button className={`record-button ${session.listening ? 'recording' : ''}`} onClick={session.listening ? onStopRecording : onStartRecording} aria-label={session.listening ? 'Stop recording' : 'Start recording'}>{session.listening ? <MicOff size={19} /> : <Mic size={19} />}</button></div>}
+                    {session.module === 2 && <div className="accuracy-hint"><Activity size={14} /> {session.transcript ? `Live word-match accuracy: ${wordMatchScore(currentQuestion, session.transcript)}%` : 'Word-match accuracy appears as you speak.'}</div>}
                   </div>
                 )}
-
-                {session.module === 5 && session.phase === 'speaking' && <div className="answer-zone"><div className="answer-label-row"><span className="prompt-label">LIVE TRANSCRIPT</span><button className="toggle-fallback" onClick={() => onFallback(!session.fallback)}>{session.fallback ? <><Mic size={14} /> Use microphone</> : <>Use text input instead</>}</button></div>{session.fallback ? <textarea className="fallback-input" value={session.transcript} onChange={(event) => onTranscript(event.target.value)} placeholder="Type a transcript of your response..." /> : <div className={`transcript-box ${session.listening ? 'recording' : ''}`}><div className="transcript-indicator">{session.listening ? <><span className="recording-pulse" /> Listening</> : <><Mic size={14} /> Ready to speak</>}</div><p>{session.transcript || 'Your response transcript will appear here…'}</p><button className={`record-button ${session.listening ? 'recording' : ''}`} onClick={session.listening ? onStopRecording : onStartRecording}>{session.listening ? <MicOff size={19} /> : <Mic size={19} />}</button></div>}</div>}
-
-                {session.module === 5 && session.phase === 'prep' && <div className="prep-note"><Clock3 size={15} /> Speaking starts in {displayedSeconds} seconds.</div>}
               </>
             )}
 
             {session.answered && (
               <div className="answer-review">
-                <div className={`review-score ${currentRecord?.score >= 65 ? 'good' : 'needs-work'}`}><span>{currentRecord?.score ?? session.currentScore}%</span><small>{isMcq ? 'CORRECT ANSWER SCORE' : session.module === 4 ? 'KEY DETAIL COVERAGE' : session.module === 5 ? 'SPEAKING FLUENCY' : 'WORD-MATCH ACCURACY'}</small></div>
-                {isMcq && session.module === 8 && <div className="review-answer"><span className="prompt-label">READING PASSAGE</span><p>{readingPassage}</p></div>}
-                {isMcq && <div className="review-answer"><span className="prompt-label">QUESTION</span><p>{currentRecord?.questionPrompt}</p></div>}
-                <div className="review-answer"><span className="prompt-label">EXPECTED ANSWER</span><p>{expected}</p></div>
-                {currentRecord?.explanation && <div className="mcq-explanation"><strong>Why:</strong> {currentRecord.explanation}</div>}
-                <div className="review-answer user-answer"><span className="prompt-label">YOUR RESPONSE</span><p>{currentRecord?.response || '(No response recorded)'}</p></div>
-                {session.module === 5 && currentRecord && <div className="review-metrics"><span>{currentRecord.wordCount} words</span><span>{currentRecord.wpm} WPM</span><span>{currentRecord.pauses} pauses</span><span>{currentRecord.fillers} fillers</span></div>}
-                <div className="review-bottom"><span><CheckCircle2 size={16} /> Response saved</span><button className="primary-button" onClick={onContinue}>{session.module === 8 && lastQuestion ? 'View scorecard' : lastQuestion ? 'Continue to next module' : 'Next question'} <ArrowRight size={16} /></button></div>
+                <div className={`review-score ${currentRecord?.score >= 65 ? 'good' : 'needs-work'}`}><span>{currentRecord?.score ?? 0}%</span><small>{isMcq ? 'ANSWER SCORE' : session.module === 4 ? 'SPEAKING FLUENCY SCORE' : 'WORD-MATCH SIMILARITY'}</small></div>
+                {isMcq && <div className="review-answer"><span className="prompt-label">SCENARIO / QUESTION</span><p>{currentRecord?.questionPrompt}</p></div>}
+                <div className="review-answer"><span className="prompt-label">EXPECTED ANSWER</span><p>{currentRecord?.expected}</p></div>
+                {currentRecord?.explanation && <div className="mcq-explanation"><strong>Explanation:</strong> {currentRecord.explanation}</div>}
+                <div className="review-answer user-answer"><span className="prompt-label">YOUR RESPONSE</span><p>{currentRecord?.response}</p></div>
+                {session.module === 4 && currentRecord && <div className="review-metrics"><span>{currentRecord.wordCount} words</span><span>{currentRecord.wpm} WPM</span><span>{currentRecord.fillers} filler words</span></div>}
+                <div className="review-bottom"><span><CheckCircle2 size={16} /> Response saved</span><button className="primary-button" onClick={onContinue}>{lastQuestion && (session.module === 5 || session.mode === 'practice') ? 'View scorecard' : lastQuestion ? 'Continue to next module' : 'Next question'} <ArrowRight size={16} /></button></div>
               </div>
             )}
           </div>
 
           {!session.answered && (
             <div className="assessment-actions">
-              <div className="action-hint">{session.module === 5 && session.phase === 'prep' ? 'Collect your thoughts before speaking.' : isMcq ? 'Select one answer, then submit to see the explanation.' : 'Your response is evaluated when you continue.'}</div>
-              {session.module === 5 && session.phase === 'prep'
+              <div className="action-hint">{session.module === 4 && session.phase === 'prep' ? 'Collect your thoughts before speaking.' : isMcq ? 'Select one answer, then submit to see the explanation.' : 'Your response is evaluated when you continue.'}</div>
+              {session.module === 4 && session.phase === 'prep'
                 ? <button className="primary-button" disabled>{`Preparing · ${displayedSeconds}s`} <Clock3 size={16} /></button>
-                : <button className="primary-button" onClick={() => onSubmit(session.transcript)} disabled={isMcq && session.selectedOption === null}>{session.module === 5 ? 'Finish speaking' : isMcq ? 'Submit answer' : 'Submit response'} <ArrowRight size={16} /></button>}
+                : <button className="primary-button" onClick={() => onSubmit()} disabled={isMcq && session.selectedOption === null}>{session.module === 4 ? 'Finish speaking' : isMcq ? 'Submit answer' : 'Submit response'} <ArrowRight size={16} /></button>}
             </div>
           )}
         </section>
@@ -742,18 +636,30 @@ function Assessment({
   )
 }
 
+function McqQuestion({ question, selectedOption, onSelectOption, label }) {
+  return (
+    <div className="mcq-section">
+      <div className="prompt-label">{label}</div>
+      <div className="mcq-question">{question.question}</div>
+      <div className="mcq-options" role="group" aria-label="Answer options">
+        {question.options.map((option, index) => (
+          <button key={option} className={`mcq-option ${selectedOption === index ? 'selected' : ''}`} onClick={() => onSelectOption(index)} aria-pressed={selectedOption === index}>
+            <span className="option-letter">{String.fromCharCode(65 + index)}</span><span>{option}</span>{selectedOption === index && <Check size={17} />}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function Scorecard({ detail, onDashboard }) {
   const records = detail.records
-  const averageFor = (modules) => {
-    const scores = records.filter((record) => modules.includes(record.module)).map((record) => record.score)
-    return scores.length ? Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length) : 0
-  }
-  const scores = [
-    { title: 'Listening', score: averageFor([2, 4]), icon: Headphones, note: 'Listen & repeat · story details' },
-    { title: 'Speaking fluency', score: averageFor([5]), icon: Mic, note: 'Open speaking · pace and delivery' },
-    { title: 'Pronunciation accuracy', score: averageFor([1, 3]), icon: AudioLines, note: 'Read aloud · sentence builds' },
-    { title: 'Grammar & situational', score: averageFor([6, 7]), icon: SpellCheck, note: 'Sentence correction · workplace decisions' },
-    { title: 'Reading comprehension', score: averageFor([8]), icon: BookText, note: 'Inference · tone · trade-offs' },
+  const categories = [
+    { moduleId: 1, title: 'Situational awareness', icon: Activity, note: 'Workplace communication & ethics' },
+    { moduleId: 2, title: 'Pronunciation', icon: BookOpen, note: 'Read-aloud sentence accuracy' },
+    { moduleId: 3, title: 'Listening comprehension', icon: Headphones, note: 'Listen and repeat similarity' },
+    { moduleId: 4, title: 'Spoken English', icon: Mic, note: 'Fluency, WPM & fillers' },
+    { moduleId: 5, title: 'Verbal ability & grammar', icon: AudioLines, note: 'Error spotting & corrections' },
   ]
   return (
     <main className="scorecard-shell">
@@ -761,18 +667,23 @@ function Scorecard({ detail, onDashboard }) {
       <section className="scorecard-content">
         <div className="score-hero">
           <div className={`score-medallion ${detail.passed ? 'passed' : 'failed'}`}><span>{detail.score}</span><small>OUT OF 100</small></div>
-          <div className="score-hero-copy"><div className="eyebrow compact">MOCK TEST {String(detail.testId).padStart(2, '0')} · {detail.mode.toUpperCase()} MODE</div><h1>{detail.passed ? 'Strong work.' : 'Keep building.'}</h1><p>{detail.complete ? 'You have completed this full-length mock test.' : 'This score reflects the questions you completed in this practice session.'}</p><span className={`result-status ${detail.passed ? 'pass' : 'fail'}`}>{detail.passed ? <CheckCircle2 size={15} /> : <Activity size={15} />}{detail.passed ? 'PASS' : 'NOT YET PASSING'} <i>·</i> {detail.passed ? '65% threshold met' : '65% needed to pass'}</span></div>
+          <div className="score-hero-copy"><div className="eyebrow compact">MOCK TEST {String(detail.testId).padStart(2, '0')} · {detail.mode.toUpperCase()} MODE</div><h1>{detail.passed ? 'Strong work.' : 'Keep building.'}</h1><p>{detail.complete ? 'You completed all 26 scored items.' : 'This score reflects the items you completed in this practice session.'}</p><span className={`result-status ${detail.passed ? 'pass' : 'fail'}`}>{detail.passed ? <CheckCircle2 size={15} /> : <Activity size={15} />}{detail.passed ? 'PASS' : 'NOT YET PASSING'} <i>·</i> {detail.passed ? '65% threshold met' : '65% needed to pass'}</span></div>
           <div className="result-date"><small>TEST DATE</small><strong>{new Date(detail.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</strong><small>{detail.difficulty}% difficulty</small></div>
         </div>
-        <div className="section-title-row"><div><h2>Module breakdown</h2><p>Scores are based on your recorded responses.</p></div><button className="outline-button" onClick={onDashboard}><ArrowLeft size={15} /> Back to dashboard</button></div>
-        <div className="score-breakdown">{scores.map((item) => { const Icon = item.icon; return <article className="breakdown-card" key={item.title}><div className="breakdown-heading"><span><Icon size={17} /></span><strong>{item.title}</strong></div><div className="breakdown-score">{item.score}<small>%</small></div><div className="breakdown-track"><span style={{ width: `${item.score}%` }} /></div><p>{item.note}</p></article> })}</div>
-        <div className="review-section"><div className="section-title-row"><div><h2>Question-by-question review</h2><p>Compare the expected answer with your response and identify practice areas.</p></div><span className="review-count">{records.length} responses</span></div>
+        <div className="section-title-row"><div><h2>Five-module breakdown</h2><p>Scores are based on your responses across the new 26-item blueprint.</p></div><button className="outline-button" onClick={onDashboard}><ArrowLeft size={15} /> Back to dashboard</button></div>
+        <div className="score-breakdown">{categories.map((item) => {
+          const Icon = item.icon
+          const scores = records.filter((record) => record.module === item.moduleId).map((record) => record.score)
+          const score = scores.length ? Math.round(scores.reduce((sum, value) => sum + value, 0) / scores.length) : 0
+          return <article className="breakdown-card" key={item.title}><div className="breakdown-heading"><span><Icon size={17} /></span><strong>{item.title}</strong></div><div className="breakdown-score">{score}<small>%</small></div><div className="breakdown-track"><span style={{ width: `${score}%` }} /></div><p>{item.note}</p></article>
+        })}</div>
+        <div className="review-section"><div className="section-title-row"><div><h2>Question-by-question review</h2><p>Review expected answers, spoken transcripts, and explanations.</p></div><span className="review-count">{records.length} / 26 items</span></div>
           {MODULES.map((module) => {
             const entries = records.filter((record) => record.module === module.id)
             if (!entries.length) return null
             const Icon = module.icon
-            return <section className="review-module" key={module.id}><div className="review-module-head"><span className="module-nav-icon"><Icon size={16} /></span><h3>Module {module.id}: {module.title}</h3><span>{entries.length} {entries.length === 1 ? 'response' : 'responses'}</span></div>
-              {entries.map((record) => <article className="review-question" key={`${module.id}-${record.question}`}><div className="review-question-meta"><strong>Question {String(record.question).padStart(2, '0')}</strong><span className={record.score >= 65 ? 'review-pass' : 'review-fail'}>{record.score}%</span></div>{record.questionPrompt && <p className="score-review-prompt">{record.questionPrompt}</p>}<div className="review-columns"><div><small>EXPECTED ANSWER</small><p>{record.expected}</p></div><div><small>YOUR RESPONSE</small><p>{record.response}</p></div></div>{record.explanation && <div className="review-extra"><strong>Why:</strong> {record.explanation}</div>}{record.wpm !== null && <div className="review-extra">Speech pace {record.wpm} WPM <span>·</span> {record.pauses} pauses <span>·</span> {record.fillers} filler words</div>}</article>)}
+            return <section className="review-module" key={module.id}><div className="review-module-head"><span className="module-nav-icon"><Icon size={16} /></span><h3>Module {module.id}: {module.title}</h3><span>{entries.length} responses</span></div>
+              {entries.map((record) => <article className="review-question" key={`${module.id}-${record.question}`}><div className="review-question-meta"><strong>Question {String(record.question).padStart(2, '0')}</strong><span className={record.score >= 65 ? 'review-pass' : 'review-fail'}>{record.score}%</span></div>{record.questionPrompt && <p className="score-review-prompt">{record.questionPrompt}</p>}<div className="review-columns"><div><small>EXPECTED ANSWER</small><p>{record.expected}</p></div><div><small>YOUR RESPONSE</small><p>{record.response}</p></div></div>{record.explanation && <div className="review-extra"><strong>Explanation:</strong> {record.explanation}</div>}{record.wpm !== null && <div className="review-extra">Speaking pace {record.wpm} WPM <span>·</span> {record.wordCount} words <span>·</span> {record.fillers} filler words</div>}</article>)}
             </section>
           })}
         </div>

@@ -1,8 +1,8 @@
 # Capgemini Exceller English Communication Simulator
 
-A standalone React + Vite practice app with eight progressive English communication mock tests. It uses browser speech synthesis and speech recognition, with a text-entry fallback when microphone access or speech recognition is unavailable. Test results are stored in the browser's local storage; there is no application backend.
+A standalone React + Vite practice app with eight progressive English communication mock tests. Each test follows a five-module, 26-item blueprint: situational awareness, read aloud, listen and repeat, extempore speaking, and verbal ability/grammar.
 
-The eight modules include read aloud, listen and repeat, sentence builds, story retelling, open speaking, grammar and sentence correction, workplace situational MCQs, and reading comprehension.
+The app uses browser speech synthesis and speech recognition, with a text-entry fallback when microphone access or speech recognition is unavailable. Test results are saved in this browser's local storage; there is no application backend. Practice mode allows module selection, while exam mode runs the modules in a timed, locked sequence. Completed responses include answer explanations or expected-answer comparisons.
 
 ## Run locally
 
@@ -20,4 +20,4 @@ npm run build
 npm run preview
 ```
 
-The eight question sets are in `src/data/mockTest1.js` through `src/data/mockTest8.js`. The dashboard supports free-navigation practice mode and a timed, sequential exam mode.
+The eight question sets are in `src/data/mockTest1.js` through `src/data/mockTest8.js`. Each contains 6 situational questions, 4 read-aloud sentences, 4 listen-and-repeat sentences, 2 speaking topics, and 10 grammar questions. Prior saved results use an older storage key and are kept separate from the current scorecard format.
