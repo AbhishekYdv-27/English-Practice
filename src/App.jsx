@@ -90,15 +90,53 @@ function App() {
   const lastSpeechAtRef = useRef(0)
   const lockRef = useRef(false)
   const timerExpiredRef = useRef(null)
+  const autoRecordTimerRef = useRef(null)
+  const speechContextRef = useRef(null)
+  speechContextRef.current = session ? `${session.module}:${session.index}:${session.answered}` : null
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(progress))
   }, [progress])
 
-  useEffect(() => () => {
-    recognitionRef.current?.stop()
-    window.speechSynthesis?.cancel()
+  const stopRecognitionSafely = useCallback((recognition = recognitionRef.current, reportError = true) => {
+    if (!recognition) return
+    if (recognitionRef.current === recognition) recognitionRef.current = null
+    try {
+      recognition.stop()
+    } catch (error) {
+      if (reportError) {
+        setNotice(`Microphone cleanup issue: ${error.message || 'recording could not stop cleanly'}. You can still continue or use text input.`)
+      }
+    }
   }, [])
+
+  const cancelSpeechSafely = useCallback((reportError = true) => {
+    try {
+      window.speechSynthesis?.cancel()
+    } catch (error) {
+      if (reportError) setNotice(`Audio cleanup issue: ${error.message || 'playback could not stop cleanly'}. You can continue using the on-screen controls.`)
+    }
+  }, [])
+
+  useEffect(() => () => {
+    stopRecognitionSafely(recognitionRef.current, false)
+    cancelSpeechSafely(false)
+    window.clearTimeout(autoRecordTimerRef.current)
+    autoRecordTimerRef.current = null
+  }, [session?.module, session?.index, session?.answered, stopRecognitionSafely, cancelSpeechSafely])
+
+  useEffect(() => {
+    if (!session || session.answered || ![2, 3, 4].includes(session.module)) return
+    try {
+      if (!getCurrentUserAgent()) {
+        setSession((current) => current && ({ ...current, fallback: true }))
+        setNotice('Speech recognition is unavailable in this browser. Text input is active; you can still submit and continue.')
+      }
+    } catch (error) {
+      setSession((current) => current && ({ ...current, fallback: true }))
+      setNotice(`Speech recognition is unavailable${error.message ? `: ${error.message}` : ''}. Text input is active; you can still submit and continue.`)
+    }
+  }, [session?.module, session?.index, session?.answered])
 
   const currentQuestion = useMemo(() => {
     if (!session) return null
@@ -112,42 +150,66 @@ function App() {
 
   const speakText = useCallback((text) => {
     if (!('speechSynthesis' in window)) {
-      setNotice('Text-to-speech is not available in this browser. Use the text-input fallback to continue.')
-      return
+      setNotice('Audio playback is unavailable. Tap “Show audio text” to continue with the sentence on screen.')
+      return false
     }
-    window.speechSynthesis.cancel()
-    const utterance = new SpeechSynthesisUtterance(text)
-    utterance.lang = 'en-US'
-    utterance.rate = 0.92
-    window.speechSynthesis.speak(utterance)
-  }, [])
+    try {
+      cancelSpeechSafely(false)
+      const utterance = new SpeechSynthesisUtterance(text)
+      utterance.lang = 'en-US'
+      utterance.rate = 0.92
+      utterance.onerror = (event) => {
+        if (event.error !== 'canceled' && event.error !== 'interrupted') {
+          setNotice('Audio did not play. Tap “Play / Replay Audio” or reveal the sentence to continue.')
+        }
+      }
+      window.speechSynthesis.speak(utterance)
+      return true
+    } catch (error) {
+      setNotice(`Audio playback failed: ${error.message || 'this browser blocked speech'}. Tap “Show audio text” to continue.`)
+      return false
+    }
+  }, [cancelSpeechSafely])
 
   useEffect(() => {
     if (!session || session.answered || session.module !== 3) return undefined
     const timer = window.setTimeout(() => speakText(session.data.listenRepeat[session.index]), 350)
     return () => {
       window.clearTimeout(timer)
-      window.speechSynthesis?.cancel()
+      cancelSpeechSafely(false)
     }
-  }, [session?.module, session?.index, session?.answered, session?.data, speakText])
+  }, [session?.module, session?.index, session?.answered, session?.data, speakText, cancelSpeechSafely])
 
   const beginListening = useCallback(() => {
-    const SpeechRecognition = getCurrentUserAgent()
-    if (!SpeechRecognition) {
-      setNotice('Speech recognition is not supported here. Turn on text-input fallback to answer.')
-      setSession((current) => current && ({ ...current, fallback: true }))
+    const speechContext = speechContextRef.current
+    let SpeechRecognition
+    try {
+      SpeechRecognition = getCurrentUserAgent()
+    } catch (error) {
+      setNotice(`Speech recognition is unavailable: ${error.message || 'the microphone could not be initialized'}. Text input is active.`)
+      setSession((current) => current && ({ ...current, fallback: true, listening: false }))
       return
     }
+    if (!SpeechRecognition) {
+      setNotice('Speech recognition is not supported in this browser. Text input is active; you can still submit and continue.')
+      setSession((current) => current && ({ ...current, fallback: true, listening: false }))
+      return
+    }
+    let recognition
+    let heardSpeech = false
     try {
-      const recognition = new SpeechRecognition()
+      stopRecognitionSafely()
+      recognition = new SpeechRecognition()
       recognition.lang = 'en-US'
       recognition.continuous = true
       recognition.interimResults = true
       recognition.onresult = (event) => {
+        if (recognitionRef.current !== recognition || speechContextRef.current !== speechContext) return
         let transcript = ''
         for (let index = 0; index < event.results.length; index += 1) {
           transcript += `${event.results[index][0].transcript} `
         }
+        if (transcript.trim()) heardSpeech = true
         const now = Date.now()
         if (lastSpeechAtRef.current && now - lastSpeechAtRef.current > 1500) {
           setSession((current) => current && ({ ...current, pauseCount: current.pauseCount + 1 }))
@@ -156,28 +218,37 @@ function App() {
         setSession((current) => current && ({ ...current, transcript: transcript.trim(), listening: true }))
       }
       recognition.onerror = (event) => {
-        setSession((current) => current && ({ ...current, listening: false }))
-        setNotice(event.error === 'not-allowed'
-          ? 'Microphone access was blocked. Enable text-input fallback to continue.'
-          : `Speech recognition stopped (${event.error}). You can use text-input fallback.`)
+        if (recognitionRef.current !== recognition || speechContextRef.current !== speechContext) return
+        recognitionRef.current = null
+        try {
+          recognition.stop()
+        } catch {
+          // The recognition service may already have stopped after its error.
+        }
+        setSession((current) => current && ({ ...current, listening: false, fallback: true }))
+        setNotice(`Speech recognition stopped${event.error ? ` (${event.error})` : ''}. Text input is active; submit remains available.`)
       }
-      recognition.onend = () => setSession((current) => current && ({ ...current, listening: false }))
-      recognitionRef.current?.stop()
+      recognition.onend = () => {
+        if (recognitionRef.current !== recognition || speechContextRef.current !== speechContext) return
+        recognitionRef.current = null
+        setSession((current) => current && ({ ...current, listening: false, ...(!heardSpeech ? { fallback: true } : {}) }))
+        if (!heardSpeech) setNotice('No speech was captured. Text input is active; you can type an answer or submit an empty response.')
+      }
       recognitionRef.current = recognition
       lastSpeechAtRef.current = 0
       setSession((current) => current && ({ ...current, listening: true, fallback: false }))
       recognition.start()
-    } catch {
-      setNotice('Could not start speech recognition. Check microphone permissions or use text-input fallback.')
+    } catch (error) {
+      if (recognition && recognitionRef.current === recognition) stopRecognitionSafely(recognition, false)
+      setNotice(`Could not start speech recognition${error.message ? `: ${error.message}` : ''}. Text input is active; you can still submit and continue.`)
       setSession((current) => current && ({ ...current, listening: false, fallback: true }))
     }
-  }, [])
+  }, [stopRecognitionSafely])
 
   const stopListening = useCallback(() => {
-    recognitionRef.current?.stop()
-    recognitionRef.current = null
+    stopRecognitionSafely()
     setSession((current) => current && ({ ...current, listening: false }))
-  }, [])
+  }, [stopRecognitionSafely])
 
   const makeRecord = useCallback((transcript = session.transcript) => {
     const item = currentQuestion
@@ -269,7 +340,7 @@ function App() {
         transcript: '',
         selectedOption: null,
         pauseCount: 0,
-        replayCount: 0,
+        showAudioText: false,
       }))
       return
     }
@@ -289,7 +360,7 @@ function App() {
       transcript: '',
       selectedOption: null,
       pauseCount: 0,
-      replayCount: 0,
+      showAudioText: false,
     }))
   }, [finishAssessment, session])
 
@@ -297,7 +368,11 @@ function App() {
     if (!session || session.answered) return
     if (session.module === 4 && session.phase === 'prep') {
       setSession((current) => current && ({ ...current, phase: 'speaking', seconds: 45, transcript: '' }))
-      window.setTimeout(beginListening, 250)
+      window.clearTimeout(autoRecordTimerRef.current)
+      autoRecordTimerRef.current = window.setTimeout(() => {
+        autoRecordTimerRef.current = null
+        beginListening()
+      }, 250)
       return
     }
     submitAnswer()
@@ -345,7 +420,7 @@ function App() {
       fallback: false,
       listening: false,
       answered: false,
-      replayCount: 0,
+      showAudioText: false,
     })
     setHardwareOpen(false)
     setPendingTest(null)
@@ -356,6 +431,7 @@ function App() {
   const testSpeaker = () => {
     if (!('speechSynthesis' in window)) {
       setSpeakerStatus('failed')
+      setNotice('Audio playback is unavailable in this browser. You can still use text input and reveal audio sentences.')
       return
     }
     setSpeakerStatus('passed')
@@ -379,7 +455,7 @@ function App() {
   const selectModule = (id) => {
     if (!session || session.mode === 'exam') return
     stopListening()
-    window.speechSynthesis?.cancel()
+    cancelSpeechSafely()
     const phase = id === 4 ? 'prep' : 'ready'
     setSession((current) => ({
       ...current,
@@ -391,14 +467,17 @@ function App() {
       selectedOption: null,
       pauseCount: 0,
       answered: false,
-      replayCount: 0,
+      showAudioText: false,
     }))
   }
 
   const replayAudio = () => {
-    if (!session || session.replayCount >= 1) return
-    setSession((current) => ({ ...current, replayCount: current.replayCount + 1 }))
+    if (!session) return
     speakText(session.data.listenRepeat[session.index])
+  }
+
+  const toggleAudioText = () => {
+    setSession((current) => current && ({ ...current, showAudioText: !current.showAudioText }))
   }
 
   if (session) {
@@ -410,7 +489,7 @@ function App() {
         transcriptWords={transcriptWords}
         onBack={() => {
           stopListening()
-          window.speechSynthesis?.cancel()
+          cancelSpeechSafely()
           setSession(null)
         }}
         onSelectModule={selectModule}
@@ -422,6 +501,7 @@ function App() {
         onFallback={(fallback) => setSession((current) => current && ({ ...current, fallback }))}
         onSelectOption={(selectedOption) => setSession((current) => current && ({ ...current, selectedOption }))}
         onReplay={replayAudio}
+        onToggleAudioText={toggleAudioText}
       />
     )
   }
@@ -532,7 +612,7 @@ function Modal({ children, onClose, wide = false }) {
 
 function Assessment({
   session, currentQuestion, notice, transcriptWords, onBack, onSelectModule,
-  onStartRecording, onStopRecording, onSubmit, onContinue, onTranscript, onFallback, onReplay, onSelectOption,
+  onStartRecording, onStopRecording, onSubmit, onContinue, onTranscript, onFallback, onReplay, onToggleAudioText, onSelectOption,
 }) {
   const module = MODULES[session.module - 1]
   const Icon = module.icon
@@ -580,14 +660,22 @@ function Assessment({
           </div>
 
           <div className="question-progress"><div className="question-progress-top"><span>QUESTION <strong>{String(session.index + 1).padStart(2, '0')}</strong> <i>OF</i> {String(count).padStart(2, '0')}</span><span>{moduleProgress} answered</span></div><div className="question-track"><span style={{ width: `${progressPercent}%` }} /></div></div>
-          {notice && <div className="notice-banner inline-notice"><CircleHelp size={16} />{notice}</div>}
+          {notice && <div className="notice-banner inline-notice" role="status" aria-live="polite"><CircleHelp size={16} />{notice}</div>}
 
           <div className={`question-panel module-${session.module}`}>
             {!session.answered && (
               <>
                 {session.module === 1 && <McqQuestion question={currentQuestion} selectedOption={session.selectedOption} onSelectOption={onSelectOption} label="SITUATIONAL SCENARIO" />}
                 {session.module === 2 && <><div className="prompt-label">READ THE SENTENCE ALOUD</div><div className="read-sentence">{currentQuestion}</div><p className="instruction-text">Read clearly at a natural pace. Speak into the microphone or use text input.</p></>}
-                {session.module === 3 && <><div className="audio-stage"><span className="audio-orb"><AudioLines size={28} /></span><div><div className="prompt-label">LISTEN, THEN REPEAT</div><p>Listen to the sentence and repeat it clearly.</p></div></div><div className="audio-controls"><button className="audio-play-button" onClick={onReplay} disabled={session.replayCount >= 1}><Volume2 size={17} />{session.replayCount >= 1 ? 'Replay used' : 'Replay (1 left)'}</button><span className="audio-hidden-note"><LockKeyhole size={14} /> Sentence hidden until you submit</span></div></>}
+                {session.module === 3 && <>
+                  <div className="audio-stage"><span className="audio-orb"><AudioLines size={28} /></span><div><div className="prompt-label">LISTEN, THEN REPEAT</div><p>Listen to the sentence and repeat it clearly.</p></div></div>
+                  <div className="audio-controls">
+                    <button className="audio-play-button" onClick={onReplay}><Volume2 size={17} />Play / Replay Audio</button>
+                    <button className="audio-text-button" onClick={onToggleAudioText}>{session.showAudioText ? 'Hide audio text' : 'Show audio text (if audio is muted on phone)'}</button>
+                    {!session.showAudioText && <span className="audio-hidden-note"><LockKeyhole size={14} /> Sentence hidden until you reveal or submit</span>}
+                  </div>
+                  {session.showAudioText && <div className="audio-revealed-text"><span className="prompt-label">AUDIO SENTENCE</span><p>{currentQuestion}</p></div>}
+                </>}
                 {session.module === 4 && <>
                   <div className="topic-label"><span>YOUR SPEAKING TOPIC</span><span>{session.phase === 'prep' ? 'PREPARATION' : 'SPEAK NOW'}</span></div>
                   <h2 className="topic-text">{currentQuestion}</h2>
@@ -627,7 +715,7 @@ function Assessment({
               <div className="action-hint">{session.module === 4 && session.phase === 'prep' ? 'Collect your thoughts before speaking.' : isMcq ? 'Select one answer, then submit to see the explanation.' : 'Your response is evaluated when you continue.'}</div>
               {session.module === 4 && session.phase === 'prep'
                 ? <button className="primary-button" disabled>{`Preparing · ${displayedSeconds}s`} <Clock3 size={16} /></button>
-                : <button className="primary-button" onClick={() => onSubmit()} disabled={isMcq && session.selectedOption === null}>{session.module === 4 ? 'Finish speaking' : isMcq ? 'Submit answer' : 'Submit response'} <ArrowRight size={16} /></button>}
+                : <button className="primary-button" onClick={() => onSubmit()}>{session.module === 4 ? 'Finish speaking' : isMcq ? 'Submit answer' : 'Submit response'} <ArrowRight size={16} /></button>}
             </div>
           )}
         </section>
