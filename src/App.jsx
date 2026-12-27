@@ -17,12 +17,12 @@ import './App.css'
 const TESTS = [mockTest1, mockTest2, mockTest3, mockTest4, mockTest5, mockTest6, mockTest7, mockTest8]
 const MODULES = [
   { id: 1, key: 'situational', title: 'Situational Awareness', detail: '6 questions · 25 sec each', icon: Activity },
-  { id: 2, key: 'readAloud', title: 'Reading Comprehension', detail: '4 sentences · 18 sec each', icon: BookOpen },
-  { id: 3, key: 'listenRepeat', title: 'Listening Comprehension', detail: '4 audio items · 15 sec each', icon: Headphones },
-  { id: 4, key: 'topics', title: 'Spoken English / Extempore', detail: '2 topics · 30 sec prep + 45 sec', icon: Mic },
-  { id: 5, key: 'grammar', title: 'Verbal Ability & Grammar', detail: '10 questions · 20 sec each', icon: AudioLines },
+  { id: 2, key: 'readingComprehension', title: 'Reading Comprehension', detail: '1 business passage · 4 questions', icon: BookOpen },
+  { id: 3, key: 'listeningComprehension', title: 'Listening Comprehension', detail: '1 audio clip · 4 questions', icon: Headphones },
+  { id: 4, key: 'spokenPrompts', title: 'Spoken Communication', detail: '2 workplace prompts · timed speaking', icon: Mic },
+  { id: 5, key: 'grammar', title: 'Grammar & Sentence Correction', detail: '10 questions · progressive difficulty', icon: AudioLines },
 ]
-const STORAGE_KEY = 'capgemini-exceller-progress-v3'
+const STORAGE_KEY = 'capgemini-exceller-progress-v4'
 
 function readProgress() {
   try {
@@ -55,15 +55,29 @@ function wordMatchScore(expected, actual) {
 }
 
 function getQuestionCount(data, moduleId) {
+  if (moduleId === 2 || moduleId === 3) return data[MODULES[moduleId - 1].key].questions.length
   return data[MODULES[moduleId - 1].key].length
 }
 
-function getDuration(moduleId, phase = 'ready') {
+function getDuration(moduleId, phase = 'ready', data, index = 0) {
   if (moduleId === 1) return 25
-  if (moduleId === 2) return 18
-  if (moduleId === 3) return 15
-  if (moduleId === 4) return phase === 'prep' ? 30 : 45
+  if (moduleId === 2) return 45
+  if (moduleId === 3) return 30
+  if (moduleId === 4) {
+    const prompt = data.spokenPrompts[index]
+    return phase === 'prep' ? prompt.preparationSeconds : prompt.speakingSeconds
+  }
   return 20
+}
+
+function getQuestion(data, moduleId, index) {
+  if (moduleId === 2 || moduleId === 3) return data[MODULES[moduleId - 1].key].questions[index]
+  if (moduleId === 4) return data.spokenPrompts[index].prompt
+  return data[MODULES[moduleId - 1].key][index]
+}
+
+function isMcqModule(moduleId) {
+  return moduleId === 1 || moduleId === 2 || moduleId === 3 || moduleId === 5
 }
 
 function formatTime(seconds) {
@@ -126,7 +140,7 @@ function App() {
   }, [session?.module, session?.index, session?.answered, stopRecognitionSafely, cancelSpeechSafely])
 
   useEffect(() => {
-    if (!session || session.answered || ![2, 3, 4].includes(session.module)) return
+    if (!session || session.answered || session.module !== 4) return
     try {
       if (!getCurrentUserAgent()) {
         setSession((current) => current && ({ ...current, fallback: true }))
@@ -140,7 +154,7 @@ function App() {
 
   const currentQuestion = useMemo(() => {
     if (!session) return null
-    return session.data[MODULES[session.module - 1].key][session.index]
+    return getQuestion(session.data, session.module, session.index)
   }, [session])
 
   const transcriptWords = useMemo(
@@ -173,12 +187,11 @@ function App() {
 
   useEffect(() => {
     if (!session || session.answered || session.module !== 3) return undefined
-    const timer = window.setTimeout(() => speakText(session.data.listenRepeat[session.index]), 350)
+    const timer = window.setTimeout(() => speakText(session.data.listeningComprehension.transcript), 350)
     return () => {
       window.clearTimeout(timer)
-      cancelSpeechSafely(false)
     }
-  }, [session?.module, session?.index, session?.answered, session?.data, speakText, cancelSpeechSafely])
+  }, [session?.module, session?.data, speakText])
 
   const beginListening = useCallback(() => {
     const speechContext = speechContextRef.current
@@ -252,17 +265,15 @@ function App() {
 
   const makeRecord = useCallback((transcript = session.transcript) => {
     const item = currentQuestion
-    const isMcq = session.module === 1 || session.module === 5
+    const isMcq = isMcqModule(session.module)
     const expected = isMcq ? item.options[item.correctIndex] : item
     const response = isMcq
       ? (session.selectedOption === null ? '(No option selected)' : item.options[session.selectedOption])
       : transcript.trim() || '(No response recorded)'
     const score = isMcq
       ? (session.selectedOption === item.correctIndex ? 100 : 0)
-      : session.module === 4
-        ? Math.min(100, Math.round((normalizeWords(transcript).length / 90) * 100))
-        : wordMatchScore(expected, transcript)
-    const elapsedSpeaking = Math.max(1, 45 - session.seconds)
+      : Math.min(100, Math.round((normalizeWords(transcript).length / 90) * 100))
+    const elapsedSpeaking = Math.max(1, (session.speakingSeconds || 1) - session.seconds)
     const wordCount = isMcq ? 0 : normalizeWords(transcript).length
     return {
       module: session.module,
@@ -271,10 +282,13 @@ function App() {
       expected,
       response,
       explanation: isMcq ? item.explanation : null,
+      context: session.module === 2
+        ? session.data.readingComprehension.passage
+        : session.module === 3 ? session.data.listeningComprehension.transcript : null,
       score,
       wordCount,
       wpm: session.module === 4 ? Math.round((wordCount / elapsedSpeaking) * 60) : null,
-      fillers: session.module === 4 ? (session.transcript.match(/\b(um|uh|like|basically)\b/gi) || []).length : 0,
+      fillers: session.module === 4 ? (transcript.match(/\b(um|uh|like|basically)\b/gi) || []).length : 0,
     }
   }, [currentQuestion, session])
 
@@ -286,7 +300,7 @@ function App() {
     const record = makeRecord(transcript)
     setSession((current) => current && ({
       ...current,
-      records: [...current.records.filter((item) => item.module !== record.module || item.question !== record.question), { ...record, response: current.module === 3 || current.module === 4 ? transcript.trim() || '(No response recorded)' : record.response }],
+      records: [...current.records.filter((item) => item.module !== record.module || item.question !== record.question), { ...record, response: current.module === 4 ? transcript.trim() || '(No response recorded)' : record.response }],
       answered: true,
       currentScore: record.score,
       transcript,
@@ -335,7 +349,7 @@ function App() {
         ...current,
         index: current.index + 1,
         phase,
-        seconds: getDuration(current.module, phase),
+        seconds: getDuration(current.module, phase, current.data, current.index + 1),
         answered: false,
         transcript: '',
         selectedOption: null,
@@ -355,7 +369,7 @@ function App() {
       module: nextModule,
       index: 0,
       phase,
-      seconds: getDuration(nextModule, phase),
+      seconds: getDuration(nextModule, phase, current.data, 0),
       answered: false,
       transcript: '',
       selectedOption: null,
@@ -367,7 +381,8 @@ function App() {
   const onTimerExpired = useCallback(() => {
     if (!session || session.answered) return
     if (session.module === 4 && session.phase === 'prep') {
-      setSession((current) => current && ({ ...current, phase: 'speaking', seconds: 45, transcript: '' }))
+      const speakingSeconds = session.data.spokenPrompts[session.index].speakingSeconds
+      setSession((current) => current && ({ ...current, phase: 'speaking', seconds: speakingSeconds, speakingSeconds, transcript: '' }))
       window.clearTimeout(autoRecordTimerRef.current)
       autoRecordTimerRef.current = window.setTimeout(() => {
         autoRecordTimerRef.current = null
@@ -412,7 +427,7 @@ function App() {
       module: 1,
       index: 0,
       phase: 'ready',
-      seconds: getDuration(1),
+      seconds: getDuration(1, 'ready', pendingTest, 0),
       records: [],
       transcript: '',
       selectedOption: null,
@@ -462,7 +477,7 @@ function App() {
       module: id,
       index: 0,
       phase,
-      seconds: getDuration(id, phase),
+      seconds: getDuration(id, phase, session.data, 0),
       transcript: '',
       selectedOption: null,
       pauseCount: 0,
@@ -473,7 +488,7 @@ function App() {
 
   const replayAudio = () => {
     if (!session) return
-    speakText(session.data.listenRepeat[session.index])
+    speakText(session.data.listeningComprehension.transcript)
   }
 
   const toggleAudioText = () => {
@@ -622,8 +637,8 @@ function Assessment({
   const displayedSeconds = session.seconds
   const progressPercent = Math.min(100, ((session.index + (session.answered ? 1 : 0)) / count) * 100)
   const moduleProgress = session.records.filter((record) => record.module === session.module).length
-  const isMcq = session.module === 1 || session.module === 5
-  const speakingElapsed = Math.max(1, 45 - session.seconds)
+  const isMcq = isMcqModule(session.module)
+  const speakingElapsed = Math.max(1, (session.speakingSeconds || 1) - session.seconds)
   const fillers = (session.transcript.match(/\b(um|uh|like|basically)\b/gi) || []).length
 
   return (
@@ -666,32 +681,36 @@ function Assessment({
             {!session.answered && (
               <>
                 {session.module === 1 && <McqQuestion question={currentQuestion} selectedOption={session.selectedOption} onSelectOption={onSelectOption} label="SITUATIONAL SCENARIO" />}
-                {session.module === 2 && <><div className="prompt-label">READ THE SENTENCE ALOUD</div><div className="read-sentence">{currentQuestion}</div><p className="instruction-text">Read clearly at a natural pace. Speak into the microphone or use text input.</p></>}
+                {session.module === 2 && <>
+                  <div className="prompt-label">BUSINESS PASSAGE</div>
+                  <div className="reading-passage"><p>{session.data.readingComprehension.passage}</p></div>
+                  <McqQuestion question={currentQuestion} selectedOption={session.selectedOption} onSelectOption={onSelectOption} label="READING QUESTION" />
+                </>}
                 {session.module === 3 && <>
-                  <div className="audio-stage"><span className="audio-orb"><AudioLines size={28} /></span><div><div className="prompt-label">LISTEN, THEN REPEAT</div><p>Listen to the sentence and repeat it clearly.</p></div></div>
+                  <div className="audio-stage"><span className="audio-orb"><AudioLines size={28} /></span><div><div className="prompt-label">WORKPLACE AUDIO CLIP</div><p>Listen to the clip, then answer each question. Replay as often as needed.</p></div></div>
                   <div className="audio-controls">
                     <button className="audio-play-button" onClick={onReplay}><Volume2 size={17} />Play / Replay Audio</button>
-                    <button className="audio-text-button" onClick={onToggleAudioText}>{session.showAudioText ? 'Hide audio text' : 'Show audio text (if audio is muted on phone)'}</button>
-                    {!session.showAudioText && <span className="audio-hidden-note"><LockKeyhole size={14} /> Sentence hidden until you reveal or submit</span>}
+                    <button className="audio-text-button" onClick={onToggleAudioText}>{session.showAudioText ? 'Hide transcript' : 'Show transcript'}</button>
+                    {!session.showAudioText && <span className="audio-hidden-note"><LockKeyhole size={14} /> Transcript hidden unless you reveal it</span>}
                   </div>
-                  {session.showAudioText && <div className="audio-revealed-text"><span className="prompt-label">AUDIO SENTENCE</span><p>{currentQuestion}</p></div>}
+                  {session.showAudioText && <div className="audio-revealed-text"><span className="prompt-label">AUDIO TRANSCRIPT</span><p>{session.data.listeningComprehension.transcript}</p></div>}
+                  <McqQuestion question={currentQuestion} selectedOption={session.selectedOption} onSelectOption={onSelectOption} label="LISTENING QUESTION" />
                 </>}
                 {session.module === 4 && <>
-                  <div className="topic-label"><span>YOUR SPEAKING TOPIC</span><span>{session.phase === 'prep' ? 'PREPARATION' : 'SPEAK NOW'}</span></div>
+                  <div className="topic-label"><span>WORKPLACE SITUATION · QUESTION {session.index + 1}</span><span>{session.phase === 'prep' ? 'PREPARATION' : 'SPEAK NOW'}</span></div>
                   <h2 className="topic-text">{currentQuestion}</h2>
-                  <p className="instruction-text">{session.phase === 'prep' ? 'Organize your thoughts. Speaking begins automatically after 30 seconds.' : 'Speak naturally. The 45-second timer will stop automatically.'}</p>
+                  <p className="instruction-text">{session.phase === 'prep' ? `Organize your thoughts. Speaking begins automatically after ${session.data.spokenPrompts[session.index].preparationSeconds} seconds.` : `Speak naturally. The ${Math.floor(session.speakingSeconds / 60)}${session.speakingSeconds % 60 ? ` minutes ${session.speakingSeconds % 60} seconds` : ' minutes'} timer will submit your response automatically.`}</p>
                   {session.phase === 'speaking' && <div className="speaking-metrics"><div><strong>{transcriptWords}</strong><small>WORDS</small></div><div><strong>{Math.round((transcriptWords / speakingElapsed) * 60)}</strong><small>WPM</small></div><div><strong>{fillers}</strong><small>FILLERS</small></div></div>}
                   {session.phase === 'prep' && <div className="prep-note"><Clock3 size={15} /> Speaking starts in {displayedSeconds} seconds.</div>}
                 </>}
                 {session.module === 5 && <McqQuestion question={currentQuestion} selectedOption={session.selectedOption} onSelectOption={onSelectOption} label={currentQuestion.type || 'VERBAL ABILITY'} />}
 
-                {(session.module === 2 || session.module === 3 || (session.module === 4 && session.phase === 'speaking')) && (
+                {session.module === 4 && session.phase === 'speaking' && (
                   <div className="answer-zone">
                     <div className="answer-label-row"><span className="prompt-label">{session.fallback ? 'TYPE YOUR RESPONSE' : 'YOUR RESPONSE'}</span><button className="toggle-fallback" onClick={() => onFallback(!session.fallback)}>{session.fallback ? <><Mic size={14} /> Use microphone</> : <>Use text input instead</>}</button></div>
                     {session.fallback
                       ? <textarea className="fallback-input" value={session.transcript} onChange={(event) => onTranscript(event.target.value)} placeholder="Type what you would say..." />
                       : <div className={`transcript-box ${session.listening ? 'recording' : ''}`}><div className="transcript-indicator">{session.listening ? <><span className="recording-pulse" /> Listening</> : session.transcript ? <><CheckCircle2 size={14} /> Transcript captured</> : <><Mic size={14} /> Microphone ready</>}</div><p>{session.transcript || 'Your live speech transcript will appear here…'}</p><button className={`record-button ${session.listening ? 'recording' : ''}`} onClick={session.listening ? onStopRecording : onStartRecording} aria-label={session.listening ? 'Stop recording' : 'Start recording'}>{session.listening ? <MicOff size={19} /> : <Mic size={19} />}</button></div>}
-                    {session.module === 2 && <div className="accuracy-hint"><Activity size={14} /> {session.transcript ? `Live word-match accuracy: ${wordMatchScore(currentQuestion, session.transcript)}%` : 'Word-match accuracy appears as you speak.'}</div>}
                   </div>
                 )}
               </>
@@ -700,7 +719,8 @@ function Assessment({
             {session.answered && (
               <div className="answer-review">
                 <div className={`review-score ${currentRecord?.score >= 65 ? 'good' : 'needs-work'}`}><span>{currentRecord?.score ?? 0}%</span><small>{isMcq ? 'ANSWER SCORE' : session.module === 4 ? 'SPEAKING FLUENCY SCORE' : 'WORD-MATCH SIMILARITY'}</small></div>
-                {isMcq && <div className="review-answer"><span className="prompt-label">SCENARIO / QUESTION</span><p>{currentRecord?.questionPrompt}</p></div>}
+                {isMcq && <div className="review-answer"><span className="prompt-label">{session.module === 1 ? 'SITUATIONAL SCENARIO' : 'QUESTION'}</span><p>{currentRecord?.questionPrompt}</p></div>}
+                {currentRecord?.context && <div className="review-answer"><span className="prompt-label">{session.module === 2 ? 'PASSAGE' : 'AUDIO TRANSCRIPT'}</span><p>{currentRecord.context}</p></div>}
                 <div className="review-answer"><span className="prompt-label">EXPECTED ANSWER</span><p>{currentRecord?.expected}</p></div>
                 {currentRecord?.explanation && <div className="mcq-explanation"><strong>Explanation:</strong> {currentRecord.explanation}</div>}
                 <div className="review-answer user-answer"><span className="prompt-label">YOUR RESPONSE</span><p>{currentRecord?.response}</p></div>
@@ -744,10 +764,10 @@ function Scorecard({ detail, onDashboard }) {
   const records = detail.records
   const categories = [
     { moduleId: 1, title: 'Situational awareness', icon: Activity, note: 'Workplace communication & ethics' },
-    { moduleId: 2, title: 'Pronunciation', icon: BookOpen, note: 'Read-aloud sentence accuracy' },
-    { moduleId: 3, title: 'Listening comprehension', icon: Headphones, note: 'Listen and repeat similarity' },
-    { moduleId: 4, title: 'Spoken English', icon: Mic, note: 'Fluency, WPM & fillers' },
-    { moduleId: 5, title: 'Verbal ability & grammar', icon: AudioLines, note: 'Error spotting & corrections' },
+    { moduleId: 2, title: 'Reading comprehension', icon: BookOpen, note: 'Passage details, main idea & inference' },
+    { moduleId: 3, title: 'Listening comprehension', icon: Headphones, note: 'Audio-clip details & inference' },
+    { moduleId: 4, title: 'Spoken communication', icon: Mic, note: 'Workplace scenarios, fluency & WPM' },
+    { moduleId: 5, title: 'Grammar & sentence correction', icon: AudioLines, note: 'Usage, clauses & error detection' },
   ]
   return (
     <main className="scorecard-shell">
@@ -771,7 +791,7 @@ function Scorecard({ detail, onDashboard }) {
             if (!entries.length) return null
             const Icon = module.icon
             return <section className="review-module" key={module.id}><div className="review-module-head"><span className="module-nav-icon"><Icon size={16} /></span><h3>Module {module.id}: {module.title}</h3><span>{entries.length} responses</span></div>
-              {entries.map((record) => <article className="review-question" key={`${module.id}-${record.question}`}><div className="review-question-meta"><strong>Question {String(record.question).padStart(2, '0')}</strong><span className={record.score >= 65 ? 'review-pass' : 'review-fail'}>{record.score}%</span></div>{record.questionPrompt && <p className="score-review-prompt">{record.questionPrompt}</p>}<div className="review-columns"><div><small>EXPECTED ANSWER</small><p>{record.expected}</p></div><div><small>YOUR RESPONSE</small><p>{record.response}</p></div></div>{record.explanation && <div className="review-extra"><strong>Explanation:</strong> {record.explanation}</div>}{record.wpm !== null && <div className="review-extra">Speaking pace {record.wpm} WPM <span>·</span> {record.wordCount} words <span>·</span> {record.fillers} filler words</div>}</article>)}
+              {entries.map((record) => <article className="review-question" key={`${module.id}-${record.question}`}><div className="review-question-meta"><strong>Question {String(record.question).padStart(2, '0')}</strong><span className={record.score >= 65 ? 'review-pass' : 'review-fail'}>{record.score}%</span></div>{record.questionPrompt && <p className="score-review-prompt">{record.questionPrompt}</p>}{record.context && <div className="review-context"><small>{module.id === 2 ? 'PASSAGE' : 'AUDIO TRANSCRIPT'}</small><p>{record.context}</p></div>}<div className="review-columns"><div><small>EXPECTED ANSWER</small><p>{record.expected}</p></div><div><small>YOUR RESPONSE</small><p>{record.response}</p></div></div>{record.explanation && <div className="review-extra"><strong>Explanation:</strong> {record.explanation}</div>}{record.wpm !== null && <div className="review-extra">Speaking pace {record.wpm} WPM <span>·</span> {record.wordCount} words <span>·</span> {record.fillers} filler words</div>}</article>)}
             </section>
           })}
         </div>

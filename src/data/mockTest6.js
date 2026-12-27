@@ -8,21 +8,27 @@ export default {
     { question: 'A peer’s code review comment sounds abrupt and the author is defensive. How can you keep the discussion productive?', options: ['Restate the technical concern neutrally and invite evidence or an alternative solution.', 'Escalate the disagreement to the client immediately.', 'Dismiss the comment because of its tone.', 'Approve the change to end the conversation.'], correctIndex: 0, explanation: 'Keep feedback focused on evidence and the engineering outcome, not personal judgments.' },
     { question: 'A vacation handoff reveals that the runbook omits a recovery step. What should you do before leaving?', options: ['Update or flag the runbook, identify an accountable backup, and communicate the gap.', 'Assume the backup can infer the missing step.', 'Send the missing credentials in a private message.', 'Leave the handoff unchanged because PTO is approved.'], correctIndex: 0, explanation: 'Make the gap visible and assign safe, documented coverage before the absence.' },
   ],
-  readAloud: [
-    'Service owners should reconcile deployment evidence before approving changes across regulated customer environments in production.',
-    'The incident commander summarized customer impact while engineers investigated the underlying authentication failure across affected regions.',
-    'A documented exception requires an expiry date, accountable approver, and compensating security control for every renewal cycle.',
-    'Although the proposed fix reduced latency, its increased maintenance cost required stakeholder review during the next approval cycle.',
-  ],
-  listenRepeat: [
-    'The customer received a status note after the support call.',
-    'We checked the recovery steps before starting the planned upgrade.',
-    'Please ask the service owner to confirm the review time.',
-    'A new alert appeared while the engineers checked the dashboard.',
-  ],
-  topics: [
-    'Would you delay a release to resolve a low-probability security concern? Explain your decision process.',
-    'Describe how you would handle two urgent requests when the team has limited capacity.',
+  readingComprehension: {
+    passage: 'A regional insurer planned to consolidate claims processing across three service centers. The proposed platform offered consistent workflows, but the transition could temporarily slow complex claims that required specialist review. Operations leaders measured current completion times and identified cases that could not be routed automatically. The implementation team designed a parallel run so specialists could compare new results with the existing process. Privacy officers also reviewed role-based access before records were transferred. A readiness review required stable accuracy and response times in every center before the old workflow could be retired.',
+    questions: [
+      { question: 'What was the main operational concern with the new platform?', options: ['Complex claims might slow while specialists reviewed them.', 'All service centers used different privacy rules.', 'Claims could not be measured in the old workflow.', 'The platform removed specialist roles permanently.'], correctIndex: 0, explanation: 'The transition could temporarily slow complex claims requiring specialist review.' },
+      { question: 'Why did leaders measure current completion times?', options: ['To establish a baseline for judging the transition.', 'To remove all cases from specialist review.', 'To decide which privacy officers to replace.', 'To ensure the old workflow was immediately retired.'], correctIndex: 0, explanation: 'Current completion times provide a basis for comparison during the parallel run.' },
+      { question: 'What purpose did the parallel run serve?', options: ['It let specialists compare new results with the existing process.', 'It transferred every record without access review.', 'It permanently disabled automated routing.', 'It allowed the old workflow to be retired early.'], correctIndex: 0, explanation: 'Specialists compared the new platform’s results against the established process.' },
+      { question: 'What had to be stable before retiring the old workflow?', options: ['Accuracy and response times in every center.', 'Only the platform’s user interface.', 'The number of claims received each year.', 'The staffing level in one center.'], correctIndex: 0, explanation: 'The readiness review required stable accuracy and response times across all centers.' },
+    ],
+  },
+  listeningComprehension: {
+    transcript: 'At 14:40, the East service center reported a queue increase after a new claims rule went live. The operations lead paused further rollout while analysts checked the rule against sample cases. They found that one exception category was being routed to the general queue. The configuration was corrected and tested before the rollout resumed. The lead shared the impact and resolution time with the other centers.',
+    questions: [
+      { question: 'When did the East center report the queue increase?', options: ['14:40.', '04:14.', 'At the end of the month.', 'Before the rule was released.'], correctIndex: 0, explanation: 'The recording gives the time as 14:40.' },
+      { question: 'What did the operations lead do after the report?', options: ['Paused further rollout while analysts checked the rule.', 'Removed the claims platform from all centers.', 'Closed the general queue.', 'Asked customers to change their claims.'], correctIndex: 0, explanation: 'The lead paused further rollout pending an investigation.' },
+      { question: 'What caused the routing problem?', options: ['An exception category went to the general queue.', 'The rule was never activated.', 'The sample cases were missing.', 'The other centers used an old schedule.'], correctIndex: 0, explanation: 'One exception category was incorrectly routed to the general queue.' },
+      { question: 'What information did the lead share with the other centers?', options: ['The impact and resolution time.', 'The names of all claimants.', 'A request to stop processing claims.', 'A new annual staffing plan.'], correctIndex: 0, explanation: 'The lead shared the impact and the time needed to resolve it.' },
+    ],
+  },
+  spokenPrompts: [
+    { prompt: 'Tell your teammate what yesterday’s claims review decided, identify the unresolved action, and explain where the meeting report is saved.', preparationSeconds: 25, speakingSeconds: 75 },
+    { prompt: 'A routing-rule defect delayed a client demonstration. Describe the affected cases, the correction and validation steps, and how you will communicate readiness.', preparationSeconds: 85, speakingSeconds: 210 },
   ],
   grammar: [
     { type: 'Countable and uncountable nouns', question: 'Which sentence correctly distinguishes the alert count from dashboard noise?', options: ['There were fewer alerts, but less noise in the monitoring dashboard.', 'There were less alerts, but fewer noise in the monitoring dashboard.', 'There were fewer alerts, but fewer noise in the monitoring dashboard.', 'There were lesser alerts, but less noises in the monitoring dashboard.'], correctIndex: 0, explanation: '“Alerts” are countable; “noise” is uncountable.' },
@@ -34,6 +40,6 @@ export default {
     { type: 'Error spotting', question: 'Which part contains an error? “Each of the service owners / have confirmed / the maintenance window / in writing.”', options: ['Each of the service owners', 'have confirmed', 'the maintenance window', 'in writing'], correctIndex: 1, explanation: '“Each” is singular, so use “has confirmed.”' },
     { type: 'Reported speech', question: 'The engineer said, “I am investigating the timeout.” Choose the correct report.', options: ['The engineer said that he was investigating the timeout.', 'The engineer said he is investigated the timeout.', 'The engineer said that I was investigating timeout.', 'The engineer said he had investigate the timeout.'], correctIndex: 0, explanation: 'The present continuous shifts to past continuous in reported speech.' },
     { type: 'Prepositions', question: 'The exception is subject ___ quarterly review by the control owner.', options: ['for', 'to', 'with', 'at'], correctIndex: 1, explanation: 'The standard expression is “subject to.”' },
-    { type: 'Sentence correction', question: 'Which option correctly describes an earlier alert and its possible result?', options: ['Had the alert arrived earlier, the team could have isolated the affected node.', 'Had the alert arrived earlier, the team could isolate the affected node yesterday.', 'If the alert would arrive earlier, the team could have isolated the node.', 'Had the alert arrives earlier, the team could have isolate the node.'], correctIndex: 0, explanation: 'The third conditional uses “had” + past participle and “could have” + past participle.' },
+    { type: 'Relative clauses', question: 'Choose the correct word: “The claims rule, ___ affected specialist cases, was rolled back for review.”', options: ['that', 'which', 'who', 'whom'], correctIndex: 1, explanation: 'The commas indicate additional, non-defining information, which takes “which.”' },
   ],
 }

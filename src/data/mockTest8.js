@@ -8,21 +8,27 @@ export default {
     { question: 'A team member proposes a workaround that solves the immediate symptom but masks a recurring data-integrity issue. What should you recommend?', options: ['Protect users as needed while recording the underlying risk and assigning root-cause follow-up.', 'Adopt the workaround permanently without documenting it.', 'Reject any mitigation while investigating.', 'Close the incident because the screen now looks correct.'], correctIndex: 0, explanation: 'A temporary mitigation does not replace root-cause work or data-integrity safeguards.' },
     { question: 'Your leave starts during an unresolved incident, but the assigned backup lacks context. What is the most responsible next step?', options: ['Walk the backup through impact, current evidence, pending decisions, and escalation contacts.', 'Send a link without explaining the incident state.', 'Leave your authentication token with the backup.', 'Wait for the backup to ask questions after you leave.'], correctIndex: 0, explanation: 'An effective handoff transfers context and ownership securely before leave begins.' },
   ],
-  readAloud: [
-    'Before extending the maintenance window, the incident commander confirmed customer impact with regional service owners.',
-    'The security review distinguished compensating controls from unresolved risks requiring explicit executive acceptance before accepting residual exposure.',
-    'Although the diagnostic suggested a database bottleneck, engineers validated competing explanations before changing capacity.',
-    'Reliable handoffs preserve decision history, accountable ownership, and clear escalation paths across time zones.',
-  ],
-  listenRepeat: [
-    'The customer asked for an update after the morning review.',
-    'Please verify the backup location before restoring the service.',
-    'A support specialist confirmed the meeting time with Daniel.',
-    'We checked the status page before calling the service owner.',
-  ],
-  topics: [
-    'How would you communicate that an urgent client request cannot safely bypass a change-control review?',
-    'When should a team use a temporary workaround while continuing to investigate a root cause?',
+  readingComprehension: {
+    passage: 'Vantage Exchange planned to migrate its transaction-monitoring platform while maintaining round-the-clock market coverage. The new design consolidated alert processing, which reduced duplicate investigations but increased dependence on a shared event pipeline. Engineers replayed a month of anonymized events to compare detection latency and missed-alert rates. Compliance reviewers required a traceable link between each alert, its source event, and the assigned investigator. The rehearsal met latency targets but revealed that retries could create duplicate case records during a regional interruption. The program board required idempotent retry handling and a witnessed failover rehearsal before authorizing cutover. This decision favored measurable control integrity over an earlier launch date.',
+    questions: [
+      { question: 'What was the main trade-off in the platform migration?', options: ['A faster launch versus demonstrable control integrity and reliable retries.', 'More investigators versus fewer market hours.', 'Anonymized data versus a larger event archive.', 'Regional coverage versus transaction monitoring.'], correctIndex: 0, explanation: 'The final sentence says the board favored control integrity over an earlier launch.' },
+      { question: 'Why did engineers replay anonymized events?', options: ['To compare detection latency and missed-alert rates safely.', 'To create actual customer transactions.', 'To remove the source-event links.', 'To test investigator leave coverage.'], correctIndex: 0, explanation: 'The replay measured latency and missed alerts without using identifiable event data.' },
+      { question: 'What issue appeared during the rehearsal?', options: ['Retries could create duplicate cases during a regional interruption.', 'The platform could not process any alerts.', 'Investigators could not be assigned.', 'The source events were not anonymized.'], correctIndex: 0, explanation: 'The rehearsal found that retries could create duplicate case records.' },
+      { question: 'What did the board require before cutover?', options: ['Idempotent retries and a witnessed failover rehearsal.', 'An earlier launch without further testing.', 'Removal of the traceable alert links.', 'A reduction in market coverage hours.'], correctIndex: 0, explanation: 'Both safeguards were explicit preconditions for cutover.' },
+    ],
+  },
+  listeningComprehension: {
+    transcript: 'At 16:05, the monitoring team received duplicate alerts from the South region. The incident analyst checked the event identifiers and found that a retry had submitted the same record twice. No transactions were missing, but investigators had opened duplicate cases. The team paused the regional retry worker and kept the central queue running. The platform owner assigned a fix and scheduled a verification review before the next market opening.',
+    questions: [
+      { question: 'When did the duplicate alerts arrive?', options: ['16:05.', '06:15.', 'At the next market opening.', 'The previous day.'], correctIndex: 0, explanation: 'The audio identifies 16:05 as the time duplicate alerts were received.' },
+      { question: 'What caused the duplicate records?', options: ['A retry submitted the same event twice.', 'The central queue stopped processing.', 'Transactions were missing from the South region.', 'Investigators entered the same case manually.'], correctIndex: 0, explanation: 'The analyst found that a retry had submitted the record twice.' },
+      { question: 'What did the team pause?', options: ['The regional retry worker.', 'The central queue.', 'The entire monitoring platform.', 'The next market opening.'], correctIndex: 0, explanation: 'The regional retry worker was paused while the central queue continued.' },
+      { question: 'When was verification scheduled?', options: ['Before the next market opening.', 'After the next quarterly audit.', 'Before the duplicate alerts arrived.', 'At the end of the year.'], correctIndex: 0, explanation: 'The platform owner scheduled verification before the next market opening.' },
+    ],
+  },
+  spokenPrompts: [
+    { prompt: 'Update your teammate on yesterday’s monitoring meeting, summarize the retry-control decision, and tell them where the report and action log are stored.', preparationSeconds: 25, speakingSeconds: 75 },
+    { prompt: 'Duplicate event retries delayed a client demonstration. Explain the cause, service safeguards, corrective change, and verification required before the next market opening.', preparationSeconds: 85, speakingSeconds: 210 },
   ],
   grammar: [
     { type: 'Dangling modifier', question: 'Choose the sentence with a correctly attached modifier.', options: ['After reviewing the audit trail, several unexplained changes were identified.', 'After reviewing the audit trail, the auditor identified several unexplained changes.', 'The audit trail, after reviewing it, contained unexplained changes.', 'Several unexplained changes, after reviewing the audit trail, were identified by it.'], correctIndex: 1, explanation: 'The auditor is the person who reviewed the trail, so it must be the subject after the modifier.' },
@@ -34,6 +40,6 @@ export default {
     { type: 'Error spotting', question: 'Which part contains an error? “To preserve the audit trail, / every approval must be recording / with a timestamp / and owner.”', options: ['To preserve the audit trail,', 'every approval must be recording', 'with a timestamp', 'and owner'], correctIndex: 1, explanation: 'After modal “must,” use the passive form “be recorded.”' },
     { type: 'Subjunctive mood', question: 'It is essential that each regional owner ___ the revised recovery test.', options: ['completes', 'completed', 'complete', 'will complete'], correctIndex: 2, explanation: 'An essential recommendation takes the base-form subjunctive “complete.”' },
     { type: 'Close vocabulary', question: 'The remediation plan must be ___ with the approved data-retention standard.', options: ['complementary', 'complimentary', 'compliant', 'complacent'], correctIndex: 2, explanation: '“Compliant with” means meeting the requirements of a standard.' },
-    { type: 'Sentence correction', question: 'Choose the sentence that is grammatically precise.', options: ['Had the owner been notified earlier, the conflicting approvals might have been resolved.', 'If the owner would be notified earlier, the approvals might resolve.', 'Had the owner notified earlier, the conflicting approvals might have resolved.', 'If the owner was notified earlier, the approvals might have been resolve.'], correctIndex: 0, explanation: 'The inverted third conditional uses “had been notified” and “might have been resolved.”' },
+    { type: 'Relative clauses', question: 'Choose the correct word: “The event pipeline, ___ processes alerts from every region, needs idempotent retries.”', options: ['that', 'which', 'who', 'whose'], correctIndex: 1, explanation: 'A non-defining clause separated by commas uses “which,” not “that.”' },
   ],
 }

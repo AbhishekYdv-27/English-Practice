@@ -8,21 +8,27 @@ export default {
     { question: 'A teammate repeatedly interrupts a junior analyst while they explain a risk. What is a constructive response?', options: ['Invite the analyst to finish, then discuss the evidence and next steps respectfully.', 'Ignore the analyst because the meeting is running late.', 'Criticize the interrupter publicly after the meeting.', 'Make the decision before hearing the risk.'], correctIndex: 0, explanation: 'Facilitate an inclusive discussion so the risk can be understood before a decision.' },
     { question: 'You have conflicting P1 incidents assigned by separate managers. What is the soundest action?', options: ['Share the impact and ownership conflict with both managers and request a joint priority decision.', 'Work on both simultaneously without estimating impact.', 'Pick the newest request and leave the other unassigned.', 'Change one incident to a lower priority yourself.'], correctIndex: 0, explanation: 'The accountable managers should align on competing priorities using impact and capacity.' },
   ],
-  readAloud: [
-    'Before approving the infrastructure migration, engineers must verify every dependency against current compliance requirements.',
-    'The implementation team documented its assumptions so stakeholders could review the proposed service transition.',
-    'Although the revised deployment passed testing, the release manager postponed production approval until monitoring was confirmed.',
-    'Accurate incident timelines help support specialists distinguish temporary symptoms from recurring platform failures across the entire platform.',
-  ],
-  listenRepeat: [
-    'The support team restored access after checking the updated account settings.',
-    'Please send the revised agenda before the client review begins.',
-    'Nina moved the deployment discussion because two engineers were unavailable.',
-    'We confirmed the meeting room after receiving the visitor list.',
-  ],
-  topics: [
-    'Explain how you would communicate a delivery risk when a client deadline is approaching.',
-    'Would you prioritize a quick workaround or a permanent fix for a recurring defect? Explain your reasoning.',
+  readingComprehension: {
+    passage: 'Aster Digital planned to move its analytics service to a managed cloud platform. The migration promised simpler maintenance, but the team identified data-residency and latency risks for two client regions. Engineers ran a limited trial using masked records and compared response times with the existing service. Compliance staff reviewed the proposed storage locations before any customer data was moved. The steering group approved a phased rollout, with a pause point after each region. This approach protected service continuity while giving the team evidence to refine its plan.',
+    questions: [
+      { question: 'What was the main trade-off in the proposed migration?', options: ['Easier maintenance versus regional data-residency and latency risks.', 'Lower staffing costs versus fewer customer features.', 'Faster billing versus less secure passwords.', 'A smaller team versus more office space.'], correctIndex: 0, explanation: 'The passage contrasts simpler maintenance with data-residency and latency concerns.' },
+      { question: 'Why did engineers use masked records in the trial?', options: ['To compare performance without moving actual customer data.', 'To avoid measuring response times.', 'To test a different billing process.', 'To make compliance review unnecessary.'], correctIndex: 0, explanation: 'The trial used masked records before any customer data was moved.' },
+      { question: 'What had to happen before customer data was moved?', options: ['Compliance staff reviewed the storage locations.', 'The service was removed from the existing platform.', 'Every client approved the final cost.', 'The team completed all regional rollouts.'], correctIndex: 0, explanation: 'The passage states that compliance staff reviewed the storage locations first.' },
+      { question: 'Why did the steering group choose a phased rollout?', options: ['It provided pause points to protect continuity and refine the plan using evidence.', 'It removed the need to monitor each region.', 'It guaranteed that latency would never change.', 'It allowed the team to skip the trial.'], correctIndex: 0, explanation: 'A phased approach includes pause points and lets the team learn from each region.' },
+    ],
+  },
+  listeningComprehension: {
+    transcript: 'The Lakeside client asked the support team to investigate slow report loading. Engineers found that a scheduled data refresh was running during the morning peak. They moved the refresh to a quieter period and monitored the next two business days. Reports loaded faster, but the team continued checking performance. The client received a summary with the change and monitoring results.',
+    questions: [
+      { question: 'What problem did the Lakeside client report?', options: ['Reports were loading slowly.', 'The account could not be opened.', 'A shipment was missing.', 'The dashboard showed duplicate invoices.'], correctIndex: 0, explanation: 'The client asked the team to investigate slow report loading.' },
+      { question: 'What did the engineers identify as a cause?', options: ['A data refresh ran during the morning peak.', 'The client had changed its password.', 'The reports were no longer scheduled.', 'The monitoring system was switched off.'], correctIndex: 0, explanation: 'The scheduled refresh was running during the busy morning period.' },
+      { question: 'How did the team respond?', options: ['Moved the refresh to a quieter period and monitored performance.', 'Stopped all data refreshes permanently.', 'Asked the client to run reports at night.', 'Removed the report from the service.'], correctIndex: 0, explanation: 'The team rescheduled the refresh and monitored for two business days.' },
+      { question: 'Why did the team continue monitoring after reports improved?', options: ['To confirm that the improvement remained stable.', 'Because the client rejected the summary.', 'To restore the old refresh time.', 'Because the report still could not load.'], correctIndex: 0, explanation: 'Continued monitoring checks that the performance gain persists.' },
+    ],
+  },
+  spokenPrompts: [
+    { prompt: 'Update your teammate on the report from yesterday’s meeting, explain the decision about the migration trial, and share its location.', preparationSeconds: 25, speakingSeconds: 75 },
+    { prompt: 'A database latency issue delayed a client demonstration. Explain its impact, the evidence your engineers gathered, and the recovery plan.', preparationSeconds: 85, speakingSeconds: 210 },
   ],
   grammar: [
     { type: 'Subject–verb agreement', question: 'Neither the revised estimates nor the delivery lead ___ available for approval.', options: ['are', 'were', 'is', 'have been'], correctIndex: 2, explanation: 'With “neither…nor,” the verb agrees with the nearer singular subject “lead.”' },
@@ -34,6 +40,6 @@ export default {
     { type: 'Error spotting', question: 'Which part contains an error? “The evidence / have been reviewed / by the security / team.”', options: ['The evidence', 'have been reviewed', 'by the security', 'team'], correctIndex: 1, explanation: '“Evidence” is uncountable and singular, so use “has been reviewed.”' },
     { type: 'Word choice', question: 'The change could ___ the availability of the service during migration.', options: ['affect', 'effect', 'effects', 'affected by'], correctIndex: 0, explanation: '“Affect” is the verb meaning to influence; “effect” is usually a noun.' },
     { type: 'Prepositions', question: 'The team complied ___ the client’s data-retention policy.', options: ['to', 'with', 'for', 'at'], correctIndex: 1, explanation: 'The verb “comply” is followed by “with.”' },
-    { type: 'Sentence correction', question: 'Which option correctly reports the manager’s question about archived logs?', options: ['The manager asked whether the logs had been archived.', 'The manager asked that whether the logs were archived.', 'The manager asked whether had the logs been archived.', 'The manager asked if the logs has archived.'], correctIndex: 0, explanation: 'An indirect question uses statement word order and the correct past perfect form.' },
+    { type: 'Relative clauses', question: 'Choose the correct word: “The migration trial, ___ used masked records, lasted two weeks.”', options: ['that', 'which', 'whose', 'where'], correctIndex: 1, explanation: 'The clause is non-defining and set off by commas, so use “which.”' },
   ],
 }

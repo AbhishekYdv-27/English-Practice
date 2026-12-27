@@ -8,21 +8,27 @@ export default {
     { question: 'A colleague says a junior teammate’s error should be discussed in a large group chat. What is more constructive?', options: ['Address the issue privately with the teammate and focus on the correction and learning.', 'Post the error publicly to discourage repetition.', 'Ignore the issue even if the deliverable is affected.', 'Ask the customer to coach the teammate.'], correctIndex: 0, explanation: 'Private, respectful feedback supports learning while the work is corrected.' },
     { question: 'Your approved PTO begins tomorrow, but a dependency has no confirmed owner. What should you do?', options: ['Escalate the ownership gap and document a named backup and next action.', 'Leave without mentioning the dependency.', 'Share your account password with a teammate.', 'Cancel the task from the tracker.'], correctIndex: 0, explanation: 'Resolve handoff ownership and document next steps without sharing credentials.' },
   ],
-  readAloud: [
-    'The operations team compared regional service metrics before publishing the monthly reliability assessment for each business unit.',
-    'Each proposed configuration change requires an accountable owner and a documented rollback procedure before the scheduled change window.',
-    'The delivery manager postponed approval until the unresolved dependency passed its security review for the affected customer environment.',
-    'Clear escalation paths help distributed teams respond consistently when critical services become unavailable throughout a major service disruption.',
-  ],
-  listenRepeat: [
-    'The analyst checked the revised figures with the finance team.',
-    'Please leave the deployment notes beside the service ticket.',
-    'Our client requested a short update after the review.',
-    'The engineers tested account recovery before opening the new portal.',
-  ],
-  topics: [
-    'Describe how you would explain a delivery delay while maintaining a client’s trust.',
-    'When is it better to pause a release rather than meet its original date?',
+  readingComprehension: {
+    passage: 'A manufacturing client asked Avenor Systems to modernize its order-tracking application without interrupting warehouse operations. The delivery team proposed replacing the interface first while keeping the validated inventory service unchanged. This reduced the initial change scope, although it meant maintaining two interfaces temporarily. Business analysts mapped exception cases with warehouse supervisors before development began. A pilot at one distribution center revealed that overnight orders followed a different approval path. The team updated the acceptance criteria and expanded testing before scheduling the remaining sites. The client accepted the staged plan because it limited operational risk and made each decision measurable.',
+    questions: [
+      { question: 'Why did the team propose replacing the interface before the inventory service?', options: ['To limit the initial scope while retaining the validated service.', 'To remove all warehouse operations during the change.', 'To avoid mapping exceptions with supervisors.', 'To eliminate the need for acceptance criteria.'], correctIndex: 0, explanation: 'The interface-first proposal reduced scope and kept the validated inventory service unchanged.' },
+      { question: 'What trade-off did the staged proposal create?', options: ['Two interfaces had to be maintained temporarily.', 'Warehouse sites could not be tested.', 'The inventory service needed immediate replacement.', 'Overnight orders would no longer be accepted.'], correctIndex: 0, explanation: 'The passage notes that two interfaces would be maintained temporarily.' },
+      { question: 'What did the pilot reveal?', options: ['Overnight orders used a different approval path.', 'The inventory service failed every test.', 'Warehouse supervisors rejected the project.', 'All distribution centers used identical processes.'], correctIndex: 0, explanation: 'The pilot exposed a distinct approval path for overnight orders.' },
+      { question: 'Why did the client accept the revised staged plan?', options: ['It limited operational risk and made decisions measurable.', 'It promised immediate replacement of every service.', 'It removed all testing activities.', 'It required no changes to acceptance criteria.'], correctIndex: 0, explanation: 'The closing sentence gives reduced operational risk and measurable decisions as reasons.' },
+    ],
+  },
+  listeningComprehension: {
+    transcript: 'On 18 May, the West warehouse reported that several evening orders were not visible in the morning queue. The service team found that a synchronization job had started later than planned. They restored the job schedule and checked the order totals against the warehouse log. No orders were lost, but the team added an alert for late runs. The operations manager asked for a short update after the next two overnight cycles.',
+    questions: [
+      { question: 'When did the West warehouse report the issue?', options: ['18 May.', '18 June.', 'Two weeks later.', 'The previous quarter.'], correctIndex: 0, explanation: 'The clip begins by identifying the date as 18 May.' },
+      { question: 'What caused the morning queue to miss evening orders?', options: ['A synchronization job started later than planned.', 'The orders were cancelled by the service team.', 'The warehouse log had been removed.', 'The overnight cycles were skipped.'], correctIndex: 0, explanation: 'The service team found a delayed synchronization job.' },
+      { question: 'How did the team confirm that no orders were lost?', options: ['They checked totals against the warehouse log.', 'They asked customers to resubmit every order.', 'They reviewed only the alert history.', 'They compared the queue with a forecast.'], correctIndex: 0, explanation: 'The totals were checked against the warehouse log.' },
+      { question: 'What follow-up did the operations manager request?', options: ['An update after the next two overnight cycles.', 'A full system replacement that day.', 'A report before restoring the job.', 'A meeting with every customer.'], correctIndex: 0, explanation: 'The manager requested an update after two overnight cycles.' },
+    ],
+  },
+  spokenPrompts: [
+    { prompt: 'Share yesterday’s meeting report with your teammate, call out the changed acceptance criteria, and direct them to the project workspace.', preparationSeconds: 25, speakingSeconds: 75 },
+    { prompt: 'An overnight synchronization delay postponed a client demonstration. Explain what was affected, how you verified the orders, and the follow-up monitoring plan.', preparationSeconds: 85, speakingSeconds: 210 },
   ],
   grammar: [
     { type: 'Countable and uncountable nouns', question: 'Choose the sentence with correct quantifiers.', options: ['The audit identified fewer exceptions and less uncertainty than expected.', 'The audit identified less exceptions and fewer uncertainty than expected.', 'The audit identified fewer exceptions and fewer uncertainty than expected.', 'The audit identified lesser exceptions and less uncertainty than expected.'], correctIndex: 0, explanation: 'Use “fewer” with countable exceptions and “less” with uncountable uncertainty.' },
@@ -34,6 +40,6 @@ export default {
     { type: 'Error spotting', question: 'Which part contains an error? “Neither of the proposed recovery windows / are suitable / for the scheduled / database upgrade.”', options: ['Neither of the proposed recovery windows', 'are suitable', 'for the scheduled', 'database upgrade'], correctIndex: 1, explanation: '“Neither” is singular here; use “is suitable.”' },
     { type: 'Prepositions', question: 'The migration checklist conforms ___ the latest internal control standard.', options: ['with', 'to', 'for', 'at'], correctIndex: 1, explanation: 'The standard collocation is “conforms to.”' },
     { type: 'Tenses', question: 'By next Wednesday, the team ___ all regional access reviews.', options: ['completed', 'will have completed', 'has completed', 'would completed'], correctIndex: 1, explanation: 'Future perfect describes work that will be complete by a future deadline.' },
-    { type: 'Sentence correction', question: 'Choose the correctly punctuated sentence.', options: ['After reviewing the evidence, the manager approved the controlled release.', 'After reviewing the evidence the manager, approved the controlled release.', 'After review the evidence, the manager approved the controlled release.', 'After reviewing, the evidence the manager approved the controlled release.'], correctIndex: 0, explanation: 'The introductory participial phrase is followed by a comma before the main clause.' },
+    { type: 'Relative clauses', question: 'Choose the correct word: “The inventory service, ___ passed validation, will remain unchanged.”', options: ['that', 'which', 'who', 'whose'], correctIndex: 1, explanation: 'A non-defining clause separated by commas uses “which.”' },
   ],
 }

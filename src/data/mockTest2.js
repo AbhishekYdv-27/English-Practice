@@ -8,21 +8,27 @@ export default {
     { question: 'You will be on approved leave while a release task is in progress. What supports a smooth handoff?', options: ['Document status, owner, and next steps for the covering teammate.', 'Leave your password with the whole team.', 'Wait for someone to notice you are away.', 'Remove your name from the project board.'], correctIndex: 0, explanation: 'A concise handoff with ownership and next actions enables continuity without sharing credentials.' },
     { question: 'A teammate corrects an error you made in a shared tracker. How should you respond?', options: ['Thank them, verify the correction, and update your process.', 'Undo the change without checking.', 'Blame the teammate in the team channel.', 'Ignore the correction and keep the old value.'], correctIndex: 0, explanation: 'Acknowledge the correction and verify it professionally to prevent recurrence.' },
   ],
-  readAloud: [
-    'The project coordinator records each decision before distributing the meeting summary to stakeholders after each discussion.',
-    'Please validate the latest customer requirements before updating the shared delivery schedule and confirm ownership.',
-    'Our development team reviews reported defects and assigns clear ownership to every action during weekly reviews.',
-    'A consistent handoff helps colleagues continue essential work during planned employee leave across the project lifecycle.',
-  ],
-  listenRepeat: [
-    'The project team reviewed the schedule before the afternoon meeting.',
-    'Please attach the latest notes to the customer update.',
-    'Jordan will confirm the training room with the office team.',
-    'We moved the review to Thursday after checking everyone’s calendar.',
-  ],
-  topics: [
-    'Explain how you would organize several tasks that share the same deadline.',
-    'When should a project team choose a short call instead of written updates?',
+  readingComprehension: {
+    passage: 'Meridian Consulting introduced a shared delivery dashboard after several project teams reported inconsistent status updates. Each workstream now records milestones, dependencies, and risks in the same format. The dashboard does not replace discussion; it gives managers a reliable starting point for weekly reviews. Team leads verify changes before the summary is sent to customers. After a month, stakeholders said that progress and ownership were easier to understand.',
+    questions: [
+      { question: 'Why did Meridian introduce the dashboard?', options: ['Teams were reporting project status inconsistently.', 'Customers requested a new billing portal.', 'Managers wanted to cancel weekly reviews.', 'The company planned to reduce project milestones.'], correctIndex: 0, explanation: 'The opening sentence says teams reported inconsistent status updates.' },
+      { question: 'What information do workstreams record?', options: ['Milestones, dependencies, and risks.', 'Employee salaries and leave balances.', 'Only customer compliments.', 'Personal passwords and login details.'], correctIndex: 0, explanation: 'The passage names milestones, dependencies, and risks.' },
+      { question: 'What is the dashboard’s relationship to discussion?', options: ['It supports discussion but does not replace it.', 'It permanently eliminates meetings.', 'It is used only after a project ends.', 'It prevents team leads from reviewing information.'], correctIndex: 0, explanation: 'The passage explicitly states that the dashboard does not replace discussion.' },
+      { question: 'What helped make the customer summary reliable?', options: ['Team leads verify changes before sending it.', 'Customers enter all project data themselves.', 'Managers remove dependency information.', 'The dashboard hides unresolved risks.'], correctIndex: 0, explanation: 'Team leads verify changes before the summary is shared with customers.' },
+    ],
+  },
+  listeningComprehension: {
+    transcript: 'On Monday, the North region reported a delay in its equipment shipment. The project coordinator updated the dashboard and noted that installation might move by one day. She checked the new date with the supplier before informing the customer. The customer accepted the revised schedule. The coordinator then asked the site team to confirm its availability.',
+    questions: [
+      { question: 'What caused the North region’s delay?', options: ['An equipment shipment arrived late.', 'A customer cancelled installation.', 'The dashboard was unavailable.', 'The site team changed its office.'], correctIndex: 0, explanation: 'The first sentence identifies a delay in the equipment shipment.' },
+      { question: 'What possible schedule change did the coordinator record?', options: ['Installation might move by one day.', 'The whole project would stop for a month.', 'The supplier would be replaced immediately.', 'The customer review would happen that morning.'], correctIndex: 0, explanation: 'The dashboard note said installation might move by one day.' },
+      { question: 'Who did the coordinator check with before informing the customer?', options: ['The supplier.', 'The finance director.', 'The site receptionist.', 'The regional customer.'], correctIndex: 0, explanation: 'She checked the new date with the supplier first.' },
+      { question: 'What did she ask the site team to do?', options: ['Confirm its availability.', 'Update the supplier’s invoice.', 'Cancel the installation.', 'Rewrite the customer contract.'], correctIndex: 0, explanation: 'The final sentence says she asked the site team to confirm availability.' },
+    ],
+  },
+  spokenPrompts: [
+    { prompt: 'Tell your teammate that yesterday’s meeting report is ready, summarize its main decision, and point them to the shared folder.', preparationSeconds: 25, speakingSeconds: 75 },
+    { prompt: 'Explain how a failed test environment delayed a client demonstration, what your team has checked, and when you expect to reschedule.', preparationSeconds: 85, speakingSeconds: 210 },
   ],
   grammar: [
     { type: 'Subject–verb agreement', question: 'The delivery manager ___ the weekly status report each Tuesday.', options: ['prepare', 'prepares', 'preparing', 'have prepared'], correctIndex: 1, explanation: 'The singular subject “manager” takes “prepares.”' },
@@ -34,6 +40,6 @@ export default {
     { type: 'Error spotting', question: 'Which part contains an error? “The client / have requested / a revised / delivery estimate.”', options: ['The client', 'have requested', 'a revised', 'delivery estimate'], correctIndex: 1, explanation: 'The singular subject “client” requires “has requested.”' },
     { type: 'Word choice', question: 'A clear handoff can ___ delays during a team member’s leave.', options: ['prevent', 'prevents', 'preventing', 'prevented'], correctIndex: 0, explanation: 'The modal “can” is followed by the base form “prevent.”' },
     { type: 'Prepositions', question: 'The analyst is responsible ___ checking the source data.', options: ['to', 'for', 'at', 'with'], correctIndex: 1, explanation: 'The standard expression is “responsible for.”' },
-    { type: 'Sentence correction', question: 'Which option correctly states the review deadline for this team?', options: ['By Friday, the team will complete the review.', 'By Friday, the team will completed the review.', 'By Friday, the team completes will the review.', 'By Friday, the team will completing the review.'], correctIndex: 0, explanation: 'The future simple uses “will” followed by the base verb.' },
+    { type: 'Relative clauses', question: 'Choose the correct word: “The dashboard, ___ stores project risks, is reviewed every Friday.”', options: ['that', 'which', 'who', 'whom'], correctIndex: 1, explanation: 'The commas mark a non-defining clause, which takes “which,” not “that.”' },
   ],
 }

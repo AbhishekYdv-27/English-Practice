@@ -8,21 +8,27 @@ export default {
     { question: 'A request adds substantial work to a signed-off release, but the requester says it is “just a small tweak.” What should you do?', options: ['Clarify acceptance criteria and estimate impact before seeking scope approval.', 'Accept the label and add it to the sprint.', 'Reject the requester’s message without discussion.', 'Ask a developer to implement it after hours.'], correctIndex: 0, explanation: 'Assess the actual work and dependencies; scope changes require informed approval.' },
     { question: 'You will be away during a production cutover. What should a dependable handoff include?', options: ['Current status, risks, runbook links, decision owner, and named coverage.', 'Your login credentials and a brief note.', 'Only the date you will return.', 'A promise that nothing will change while you are away.'], correctIndex: 0, explanation: 'Provide actionable context and ownership while keeping credentials private.' },
   ],
-  readAloud: [
-    'Before finalizing the quarterly infrastructure migration, engineers must audit third-party dependencies for compliance before formal approval.',
-    'The release coordinator verified rollback ownership before authorizing the production deployment window for planned maintenance.',
-    'Although automated checks passed, the security team requested evidence for two unresolved configuration exceptions.',
-    'Transparent incident updates enable stakeholders to understand operational impact without overstating recovery confidence throughout the entire response.',
-  ],
-  listenRepeat: [
-    'The project lead shared the revised plan before the customer review.',
-    'Our support engineer checked the account after the alert arrived.',
-    'Please confirm the access request with the service owner today.',
-    'The team postponed the call because the test environment was unavailable.',
-  ],
-  topics: [
-    'Would you prefer daily progress updates as written messages or a short live call? Explain your trade-off.',
-    'Describe how you would balance delivery speed with a necessary security review.',
+  readingComprehension: {
+    passage: 'Crestline Bank consolidated several legacy payment services into a centrally monitored platform. The design reduced duplicated maintenance, yet it also created a larger impact radius if a shared component failed. Architects proposed isolating high-value payment routes and testing recovery across two regions. The risk committee required evidence that failover would preserve transaction ordering and audit records. A controlled rehearsal exposed a configuration gap, which engineers corrected before launch. The bank approved deployment in stages and retained the previous service until each stage met its recovery objectives.',
+    questions: [
+      { question: 'What is the central concern raised by consolidating the payment services?', options: ['A shared component failure could affect a wider set of services.', 'Each service would require a separate monitoring team.', 'The bank would lose all transaction records.', 'Payment routes could not be tested across regions.'], correctIndex: 0, explanation: 'Consolidation reduces duplicated maintenance but increases the impact radius of a shared failure.' },
+      { question: 'What did the risk committee require evidence for?', options: ['Failover preserving transaction order and audit records.', 'Eliminating all staged deployment activity.', 'Removing the old service before testing.', 'Reducing the number of payment customers.'], correctIndex: 0, explanation: 'The committee specifically required proof of transaction ordering and audit-record preservation.' },
+      { question: 'What did the controlled rehearsal reveal?', options: ['A configuration gap that engineers corrected before launch.', 'A permanent outage in both regions.', 'Missing customer payment histories.', 'That monitoring could be removed.'], correctIndex: 0, explanation: 'The rehearsal exposed a configuration gap, which was corrected before launch.' },
+      { question: 'Why did the bank retain the previous service during staged deployment?', options: ['As a safeguard until each stage met recovery objectives.', 'Because the new platform had not been designed.', 'To avoid measuring failover performance.', 'Because transaction ordering was no longer required.'], correctIndex: 0, explanation: 'The old service remained available until each deployment stage met its recovery objectives.' },
+    ],
+  },
+  listeningComprehension: {
+    transcript: 'At 10:15, the finance team noticed that a payment report was missing several transactions. The operations analyst paused the scheduled export and checked the source queue. A retry had been delayed, but the original transactions were still recorded. The analyst restarted the export after the queue cleared and compared totals with the ledger. The finance lead confirmed that the report was complete before it was shared.',
+    questions: [
+      { question: 'When did the finance team notice the report issue?', options: ['At 10:15.', 'At noon.', 'The previous evening.', 'After the report was shared.'], correctIndex: 0, explanation: 'The recording states the issue was noticed at 10:15.' },
+      { question: 'What did the operations analyst find?', options: ['A delayed retry; the transactions remained recorded.', 'The source queue had been deleted.', 'The ledger contained duplicate payments.', 'The export had already been approved.'], correctIndex: 0, explanation: 'The retry was delayed, but the original transactions were still recorded.' },
+      { question: 'What did the analyst compare after restarting the export?', options: ['The report totals with the ledger.', 'The client list with the meeting notes.', 'The retry time with the office schedule.', 'The queue with the previous month’s forecast.'], correctIndex: 0, explanation: 'The analyst compared the report totals with the ledger.' },
+      { question: 'What happened before the report was shared?', options: ['The finance lead confirmed it was complete.', 'The analyst removed the source records.', 'The scheduled export was permanently disabled.', 'The operations team changed all transaction values.'], correctIndex: 0, explanation: 'The finance lead confirmed completeness before sharing.' },
+    ],
+  },
+  spokenPrompts: [
+    { prompt: 'Brief a teammate about yesterday’s meeting report, including the agreed failover owner and where the approved notes are stored.', preparationSeconds: 25, speakingSeconds: 75 },
+    { prompt: 'A payment-service failover test exposed an ordering risk and delayed a client demonstration. Explain the issue and your controlled resolution plan.', preparationSeconds: 85, speakingSeconds: 210 },
   ],
   grammar: [
     { type: 'Countable and uncountable nouns', question: 'Which sentence uses the correct quantifier for the build’s defects?', options: ['The revised build contains fewer defects than the previous release.', 'The revised build contains less defects than the previous release.', 'The revised build contains few defect than the previous release.', 'The revised build contains lesser defects than the previous release.'], correctIndex: 0, explanation: '“Defects” are countable, so use “fewer.”' },
@@ -34,6 +40,6 @@ export default {
     { type: 'Error spotting', question: 'Which part contains an error? “The information from both incident reports / are consistent / with the monitoring / dashboard.”', options: ['The information from both incident reports', 'are consistent', 'with the monitoring', 'dashboard'], correctIndex: 1, explanation: '“Information” is uncountable singular; use “is consistent.”' },
     { type: 'Prepositions', question: 'The remediation plan is consistent ___ the approved security policy.', options: ['to', 'with', 'for', 'by'], correctIndex: 1, explanation: 'The standard collocation is “consistent with.”' },
     { type: 'Tenses', question: 'By the time the customer joined, the support team ___ the service status.', options: ['confirmed', 'has confirmed', 'had confirmed', 'will confirm'], correctIndex: 2, explanation: 'Past perfect marks confirmation completed before the customer joined.' },
-    { type: 'Reported speech', question: 'The lead said, “We are monitoring the deployment.” Choose the correct report.', options: ['The lead said that they were monitoring the deployment.', 'The lead said they are monitor the deployment.', 'The lead said that we monitoring the deployment.', 'The lead said that they had monitoring the deployment.'], correctIndex: 0, explanation: 'The present continuous shifts to past continuous in reported speech.' },
+    { type: 'Relative clauses', question: 'Choose the correct word: “The failover test, ___ was completed overnight, met its recovery target.”', options: ['that', 'which', 'who', 'whose'], correctIndex: 1, explanation: 'A non-defining clause separated by commas uses “which,” not “that.”' },
   ],
 }

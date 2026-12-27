@@ -8,21 +8,27 @@ export default {
     { question: 'A junior teammate challenges an estimate using new evidence while a meeting is running late. What is the best response?', options: ['Give them space to present the evidence and record an owner for follow-up if needed.', 'End the discussion because the estimate was already agreed.', 'Dismiss the concern to protect the schedule.', 'Ask them to raise it only after the release.'], correctIndex: 0, explanation: 'Relevant evidence deserves consideration; record a follow-up if the meeting cannot resolve it.' },
     { question: 'You are taking leave during a high-risk change, and the backup has not acknowledged the handoff. What should you do?', options: ['Confirm an accountable alternate with the manager and document the unresolved coverage risk.', 'Assume the backup will see the notes eventually.', 'Cancel the change yourself without authorization.', 'Leave your work device unlocked for the backup.'], correctIndex: 0, explanation: 'Coverage must be acknowledged and risk escalated; never rely on assumed ownership or unsafe access.' },
   ],
-  readAloud: [
-    'Driving through heavy fog, the delivery schedule remained visible only after the navigation display brightened.',
-    'The platform team isolated the failing dependency before resuming the controlled regional deployment across all affected service regions.',
-    'Despite receiving conflicting telemetry, analysts documented uncertainty rather than presenting an unsupported conclusion during the final incident review.',
-    'A narrowly scoped exception can reduce operational friction while preserving essential access safeguards across every production environment.',
-  ],
-  listenRepeat: [
-    'The service owner called back after reviewing the alert details.',
-    'We placed the access request in the approval queue.',
-    'Priya moved the review because the client joined late.',
-    'The support team restored the account after lunch today.',
-  ],
-  topics: [
-    'A customer requests a fast workaround that increases long-term maintenance. How would you explain the trade-off?',
-    'Would you rather challenge an unrealistic deadline early or attempt delivery and report a delay later? Why?',
+  readingComprehension: {
+    passage: 'Asterion Cloud proposed combining identity services for several business units while retaining separate approval policies. The architecture promised fewer duplicated controls, but a shared outage could affect users across all units. Security engineers modeled failure scenarios and tested a regional recovery route with synthetic identities. Legal and compliance teams reviewed whether the consolidated audit trail met each unit’s retention obligations. A tabletop exercise showed that the recovery owner was unclear when the primary region failed during an approval window. The governance board required named deputies and a second exercise before authorizing migration. The proposal therefore balanced operational simplicity against the concentration of service and governance risk.',
+    questions: [
+      { question: 'What principal trade-off does the passage describe?', options: ['Simpler shared identity operations versus broader outage and governance risk.', 'More business units versus fewer user accounts.', 'Faster approvals versus lower audit retention.', 'Separate services versus less regional recovery testing.'], correctIndex: 0, explanation: 'The final sentence summarizes simplicity against concentrated service and governance risk.' },
+      { question: 'Why did engineers use synthetic identities in recovery testing?', options: ['To model failure and recovery without using real user records.', 'To avoid testing the regional route.', 'To replace each unit’s approval policy.', 'To validate a new customer billing model.'], correctIndex: 0, explanation: 'Synthetic identities allow failure scenarios to be tested without exposing real identities.' },
+      { question: 'What weakness did the tabletop exercise reveal?', options: ['Recovery ownership was unclear during a primary-region failure.', 'The audit trail had no retention requirements.', 'The synthetic identities could not authenticate.', 'Business units had identical approval policies.'], correctIndex: 0, explanation: 'The exercise found no clear recovery owner for the specified failure scenario.' },
+      { question: 'What did the governance board require before migration?', options: ['Named deputies and a second exercise.', 'Removal of all separate policies.', 'A full production outage.', 'Immediate retirement of the current identity service.'], correctIndex: 0, explanation: 'The board required named deputies and another exercise before approval.' },
+    ],
+  },
+  listeningComprehension: {
+    transcript: 'At 09:20, the release team noticed that a regional identity check was taking longer than usual. The service owner compared the current logs with the previous morning’s baseline. A certificate renewal had increased response time, although sign-ins were still succeeding. The team shifted new requests to a healthy region and began validating the renewal. The incident lead asked for another update in thirty minutes and kept the migration on hold.',
+    questions: [
+      { question: 'When did the release team notice the slower identity check?', options: ['09:20.', '09:02.', 'Thirty minutes later.', 'The previous evening.'], correctIndex: 0, explanation: 'The clip specifies 09:20.' },
+      { question: 'What did the logs show as a possible cause?', options: ['A certificate renewal had increased response time.', 'Sign-ins had stopped completely.', 'A migration had already completed.', 'The baseline was missing.'], correctIndex: 0, explanation: 'The renewal increased response time, though sign-ins were still successful.' },
+      { question: 'How did the team reduce immediate risk?', options: ['Shifted new requests to a healthy region.', 'Disabled all identity checks.', 'Removed the certificate from every system.', 'Continued migration without review.'], correctIndex: 0, explanation: 'New requests were routed to a healthy region while the certificate was checked.' },
+      { question: 'What was the migration status at the end of the clip?', options: ['It remained on hold.', 'It was approved for all regions.', 'It was cancelled permanently.', 'It had already finished.'], correctIndex: 0, explanation: 'The incident lead kept the migration on hold pending an update.' },
+    ],
+  },
+  spokenPrompts: [
+    { prompt: 'Brief a colleague on yesterday’s identity-service meeting, explain the named recovery deputies, and point them to the final report.', preparationSeconds: 25, speakingSeconds: 75 },
+    { prompt: 'A certificate renewal increased response times and delayed a client demonstration. Explain the failover, the validation underway, and the decision gate for rescheduling.', preparationSeconds: 85, speakingSeconds: 210 },
   ],
   grammar: [
     { type: 'Dangling modifier', question: 'Choose the sentence in which the opening phrase clearly modifies the correct subject.', options: ['Driving through heavy fog, the manifest was difficult to read.', 'Driving through heavy fog, the driver struggled to read the manifest.', 'The manifest, driving through heavy fog, was difficult to read.', 'The driver struggled, the manifest driving through heavy fog to read.'], correctIndex: 1, explanation: 'The driver, not the manifest, is the person driving through the fog.' },
@@ -34,6 +40,6 @@ export default {
     { type: 'Error spotting', question: 'Which part contains an error? “Having reviewed the evidence, / the release decision was postponed / until the owner / confirmed the exception.”', options: ['Having reviewed the evidence,', 'the release decision was postponed', 'until the owner', 'confirmed the exception'], correctIndex: 1, explanation: 'The modifier needs a person who reviewed the evidence; rewrite as “the release manager postponed…”' },
     { type: 'Tenses', question: 'If the team ___ the certificate before expiry, the outage might have been avoided.', options: ['renewed', 'would renew', 'had renewed', 'has renewed'], correctIndex: 2, explanation: 'The unreal past condition takes past perfect in the if-clause.' },
     { type: 'Prepositions', question: 'The conclusion is contingent ___ the data owner’s final validation.', options: ['with', 'on', 'for', 'by'], correctIndex: 1, explanation: 'The formal collocation is “contingent on.”' },
-    { type: 'Sentence correction', question: 'Choose the sentence that preserves the intended meaning and clear agreement.', options: ['The number of unresolved defects has declined since the patch was deployed.', 'The number of unresolved defects have declined since the patch deployed.', 'A number of unresolved defects has declined since the patch deploy.', 'The number of unresolved defects declining since the patch was deployed.'], correctIndex: 0, explanation: '“The number” is singular, and the past passive clause correctly uses “was deployed.”' },
+    { type: 'Relative clauses', question: 'Choose the correct word: “The regional route, ___ recovery was tested with synthetic identities, is ready for review.”', options: ['that', 'which', 'whose', 'where'], correctIndex: 2, explanation: '“Whose” correctly shows that the recovery belongs to the regional route.' },
   ],
 }

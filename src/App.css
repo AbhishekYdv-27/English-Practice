@@ -202,6 +202,8 @@
 .audio-text-button:hover { background: #f4f8fd; border-color: #a9c6e8; }
 .audio-revealed-text { margin-top: 13px; padding: 11px 12px; border: 1px solid #e5ebf3; border-radius: 8px; background: #f8fbff; }
 .audio-revealed-text p { margin: 6px 0 0; color: #33445e; font-size: 13px; line-height: 1.55; }
+.reading-passage { margin: 9px 0 18px; padding: 13px 14px; border: 1px solid #e3eaf3; border-left: 3px solid #4386d1; border-radius: 8px; background: #f8fbff; }
+.reading-passage p { margin: 0; color: #485870; font-size: 12px; line-height: 1.75; }
 .topic-label { display: flex; justify-content: space-between; color: #2871c8; font-size: 8px; font-weight: 800; letter-spacing: 1px; }
 .topic-label span:last-child { color: #ac761a; background: #fff4df; border-radius: 15px; padding: 5px 8px; }
 .topic-text { max-width: 650px; color: #24334d; font-family: Georgia, "Times New Roman", serif; font-weight: 600; font-size: 24px; line-height: 1.42; margin: 17px 0 9px; letter-spacing: -.3px; }
@@ -278,6 +280,9 @@
 .review-columns p { margin: 5px 0 0; color: #4e5d73; font-size: 9px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 115px; overflow-y: auto; }
 .review-extra { margin-top: 7px; color: #8793a5; font-size: 8px; line-height: 1.5; }
 .review-extra span { padding: 0 3px; color: #bac2cd; }
+.review-context { margin: 0 0 9px; padding: 9px 10px; border-radius: 6px; background: #f8fbff; }
+.review-context small { color: #99a4b3; font-size: 7px; font-weight: 800; letter-spacing: .7px; }
+.review-context p { margin: 5px 0 0; color: #4e5d73; font-size: 9px; line-height: 1.55; overflow-wrap: anywhere; }
 .scorecard-footer { display: flex; justify-content: space-between; align-items: center; padding: 16px 0 26px; }
 .scorecard-footer > span { display: flex; align-items: center; gap: 6px; color: #8290a3; font-size: 9px; }
 .scorecard-footer > span svg { color: #299674; }
